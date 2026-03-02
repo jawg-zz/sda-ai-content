@@ -59,11 +59,14 @@ export default function Home() {
   const [darkMode, setDarkMode] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [previewContent, setPreviewContent] = useState<{ title: string; content: string } | null>(null);
+  const [favorites, setFavorites] = useState<HistoryItem[]>([]);
+  const [showFavorites, setShowFavorites] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const DRAFT_KEY = "sda-content-draft";
   const TEMPLATES_KEY = "sda-content-templates";
   const DARK_MODE_KEY = "sda-content-darkMode";
+  const FAVORITES_KEY = "sda-content-favorites";
 
   useEffect(() => {
     const saved = localStorage.getItem("sda-content-history");
@@ -92,6 +95,13 @@ export default function Home() {
     const savedTemplates = localStorage.getItem(TEMPLATES_KEY);
     if (savedTemplates) {
       setTemplates(JSON.parse(savedTemplates));
+    }
+  }, []);
+
+  useEffect(() => {
+    const savedFavorites = localStorage.getItem(FAVORITES_KEY);
+    if (savedFavorites) {
+      setFavorites(JSON.parse(savedFavorites));
     }
   }, []);
 
@@ -425,6 +435,33 @@ export default function Home() {
     localStorage.setItem(TEMPLATES_KEY, JSON.stringify(updatedTemplates));
   };
 
+  const isFavorited = output ? favorites.some(f => f.title === output.title && f.content === output.content) : false;
+
+  const toggleFavorite = () => {
+    if (!output) return;
+    
+    const newFavorites = isFavorited
+      ? favorites.filter(f => !(f.title === output.title && f.content === output.content))
+      : [{
+          id: Date.now(),
+          title: output.title,
+          content: output.content,
+          contentType,
+          topic,
+          timestamp: new Date().toLocaleString(),
+          tags: [],
+        }, ...favorites];
+    
+    setFavorites(newFavorites);
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(newFavorites));
+  };
+
+  const removeFavorite = (id: number) => {
+    const newFavorites = favorites.filter(f => f.id !== id);
+    setFavorites(newFavorites);
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(newFavorites));
+  };
+
   const scrollToHeading = (id: string) => {
     const element = document.getElementById(id);
     if (element) {
@@ -666,6 +703,12 @@ export default function Home() {
             📑 Templates {templates.length > 0 && <span className="badge">{templates.length}</span>}
           </button>
           <button 
+            className="history-toggle"
+            onClick={() => setShowFavorites(!showFavorites)}
+          >
+            ★ Favorites {favorites.length > 0 && <span className="badge">{favorites.length}</span>}
+          </button>
+          <button 
             className="history-toggle bible-toggle"
             onClick={() => setShowBibleBrowser(!showBibleBrowser)}
           >
@@ -788,6 +831,48 @@ export default function Home() {
                     className="template-delete-btn"
                     onClick={() => deleteTemplate(template.id)}
                     title="Delete template"
+                  >
+                    🗑️
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {showFavorites && (
+        <div className="history-panel">
+          <div className="history-header">
+            <h3>★ Favorites</h3>
+          </div>
+          {favorites.length === 0 ? (
+            <p className="history-empty">No favorites yet. Click the star on any content to save it.</p>
+          ) : (
+            <div className="history-list">
+              {favorites.map((item) => (
+                <div key={item.id} className="history-item-wrap">
+                  <button
+                    className="history-item"
+                    onClick={() => { loadFromHistory(item); setShowFavorites(false); }}
+                  >
+                    <span className="history-icon">{contentTypeIcons[item.contentType]}</span>
+                    <div className="history-info">
+                      <span className="history-title">{item.topic}</span>
+                      <span className="history-meta">{item.timestamp}</span>
+                    </div>
+                  </button>
+                  <button 
+                    className="history-preview-btn"
+                    onClick={(e) => { e.stopPropagation(); openPreview(item); }}
+                    title="Preview"
+                  >
+                    👁️
+                  </button>
+                  <button 
+                    className="template-delete-btn"
+                    onClick={(e) => { e.stopPropagation(); removeFavorite(item.id); }}
+                    title="Remove"
                   >
                     🗑️
                   </button>
@@ -937,6 +1022,13 @@ export default function Home() {
                   <span className="output-stats">📄 {wordCount.toLocaleString()} words • ⏱️ ~{readingTime} min read</span>
                 </div>
                 <div className="output-actions">
+                  <button 
+                    className={`action-btn favorite-toggle ${isFavorited ? 'favorited' : ''}`}
+                    onClick={toggleFavorite}
+                    title={isFavorited ? "Remove from favorites" : "Add to favorites"}
+                  >
+                    {isFavorited ? "★ Favorited" : "☆ Favorite"}
+                  </button>
                   <button 
                     className="action-btn" 
                     onClick={handleCopy}
