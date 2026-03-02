@@ -694,44 +694,51 @@ export default function Home() {
               <p className="logo-subtitle">Seventh-day Adventist Church</p>
             </div>
           </div>
-          <button 
-            className="history-toggle"
-            onClick={() => setShowHistory(!showHistory)}
-          >
-            📋 History {history.length > 0 && <span className="badge">{history.length}</span>}
-          </button>
-          <button 
-            className="history-toggle"
-            onClick={() => setShowTemplateManager(!showTemplateManager)}
-          >
-            📑 Templates {templates.length > 0 && <span className="badge">{templates.length}</span>}
-          </button>
-          <button 
-            className="history-toggle"
-            onClick={() => setShowFavorites(!showFavorites)}
-          >
-            ★ Favorites {favorites.length > 0 && <span className="badge">{favorites.length}</span>}
-          </button>
-          <button 
-            className="history-toggle bible-toggle"
-            onClick={() => setShowBibleBrowser(!showBibleBrowser)}
-          >
-            📖 Bible
-          </button>
-          <button 
-            className="dark-mode-toggle"
-            onClick={() => setDarkMode(!darkMode)}
-            title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-          >
-            {darkMode ? "☀️" : "🌙"}
-          </button>
-          <button 
-            className="dark-mode-toggle"
-            onClick={() => setShowShortcuts(true)}
-            title="Keyboard shortcuts"
-          >
-            ⌨️
-          </button>
+          <div className="header-actions">
+            <div className="header-group">
+              <button 
+                className="history-toggle"
+                onClick={() => setShowHistory(!showHistory)}
+              >
+                📋 History {history.length > 0 && <span className="badge">{history.length}</span>}
+              </button>
+              <button 
+                className="history-toggle"
+                onClick={() => setShowTemplateManager(!showTemplateManager)}
+              >
+                📑 Templates {templates.length > 0 && <span className="badge">{templates.length}</span>}
+              </button>
+              <button 
+                className="history-toggle"
+                onClick={() => setShowFavorites(!showFavorites)}
+              >
+                ★ Favorites {favorites.length > 0 && <span className="badge">{favorites.length}</span>}
+              </button>
+            </div>
+            <div className="header-divider"></div>
+            <div className="header-group">
+              <button 
+                className="history-toggle bible-toggle"
+                onClick={() => setShowBibleBrowser(!showBibleBrowser)}
+              >
+                📖 Bible
+              </button>
+              <button 
+                className="dark-mode-toggle"
+                onClick={() => setDarkMode(!darkMode)}
+                title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+              >
+                {darkMode ? "☀️" : "🌙"}
+              </button>
+              <button 
+                className="dark-mode-toggle"
+                onClick={() => setShowShortcuts(true)}
+                title="Keyboard shortcuts"
+              >
+                ⌨️
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
