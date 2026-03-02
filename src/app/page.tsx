@@ -44,6 +44,7 @@ export default function Home() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
+  const [selectedHistoryItems, setSelectedHistoryItems] = useState<number[]>([]);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [headings, setHeadings] = useState<Heading[]>([]);
   const [activeHeading, setActiveHeading] = useState("");
@@ -293,6 +294,53 @@ export default function Home() {
   const clearHistory = () => {
     setHistory([]);
     localStorage.removeItem("sda-content-history");
+  };
+
+  const toggleHistorySelection = (id: number) => {
+    setSelectedHistoryItems(prev => 
+      prev.includes(id) 
+        ? prev.filter(itemId => itemId !== id)
+        : [...prev, id]
+    );
+  };
+
+  const exportSelectedHistory = () => {
+    const selected = history.filter(item => selectedHistoryItems.includes(item.id));
+    if (selected.length === 0) {
+      alert("Please select items to export");
+      return;
+    }
+    const combined = selected.map(item => 
+      `=== ${item.title} ===\n\nType: ${item.contentType}\nTopic: ${item.topic}\nDate: ${item.timestamp}\nTags: ${item.tags.join(", ")}\n\n${item.content}`
+    ).join("\n\n" + "=".repeat(50) + "\n\n");
+    
+    const blob = new Blob([combined], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sda-history-export-${new Date().toISOString().split('T')[0]}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportAllHistory = () => {
+    if (history.length === 0) {
+      alert("No history to export");
+      return;
+    }
+    const exportData = {
+      exportedAt: new Date().toISOString(),
+      count: history.length,
+      items: history
+    };
+    
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sda-history-backup-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const saveAsTemplate = () => {
