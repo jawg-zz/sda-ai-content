@@ -697,31 +697,31 @@ export default function Home() {
           <div className="header-actions">
             <div className="header-group">
               <button 
-                className="history-toggle"
+                className="header-btn-simple"
                 onClick={() => setShowHistory(!showHistory)}
               >
-                📋 History {history.length > 0 && <span className="badge">{history.length}</span>}
+                History
               </button>
               <button 
-                className="history-toggle"
+                className="header-btn-simple"
                 onClick={() => setShowTemplateManager(!showTemplateManager)}
               >
-                📑 Templates {templates.length > 0 && <span className="badge">{templates.length}</span>}
+                Templates
               </button>
               <button 
-                className="history-toggle"
+                className="header-btn-simple"
                 onClick={() => setShowFavorites(!showFavorites)}
               >
-                ★ Favorites {favorites.length > 0 && <span className="badge">{favorites.length}</span>}
+                Favorites
               </button>
             </div>
             <div className="header-divider"></div>
             <div className="header-group">
               <button 
-                className="history-toggle bible-toggle"
+                className="header-btn-simple"
                 onClick={() => setShowBibleBrowser(!showBibleBrowser)}
               >
-                📖 Bible
+                Bible
               </button>
               <button 
                 className="dark-mode-toggle"

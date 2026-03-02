@@ -14,13 +14,13 @@
   --text-lighter: #888;
   --text-muted: #aaa;
   --white: #ffffff;
-  --border: #e2dfd8;
-  --border-light: #ece8e0;
-  --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
-  --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
-  --shadow-lg: 0 8px 32px rgba(0,0,0,0.1);
-  --radius: 10px;
-  --radius-sm: 6px;
+  --border: #e8e5df;
+  --border-light: #f0ede8;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.08);
+  --radius: 8px;
+  --radius-sm: 5px;
 }
 
 :root.dark {
@@ -354,19 +354,21 @@ header {
   color: rgba(255,255,255,0.7);
 }
 
-.history-toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.9rem;
-  background: rgba(255,255,255,0.12);
-  border: 1px solid rgba(255,255,255,0.2);
-  border-radius: 50px;
-  color: var(--white);
-  font-size: 0.85rem;
+.header-btn-simple {
+  padding: 0.35rem 0.75rem;
+  background: transparent;
+  border: none;
+  color: rgba(255,255,255,0.7);
+  font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+
+.header-btn-simple:hover {
+  background: rgba(255,255,255,0.1);
+  color: var(--white);
 }
 
 .history-toggle:hover {
