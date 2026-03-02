@@ -479,6 +479,7 @@ export default function Home() {
     bulletin: "📋",
     bible: "✝️",
     sabbathSchool: "📗",
+    weeklyPlanner: "📆",
   };
 
   // Word count and reading time
@@ -496,6 +497,7 @@ export default function Home() {
     { id: "announcement", label: "Announcement" },
     { id: "bulletin", label: "Bulletin" },
     { id: "sabbathSchool", label: "Sabbath School" },
+    { id: "weeklyPlanner", label: "Weekly Planner" },
   ];
 
   const audiences = [
@@ -971,6 +973,28 @@ export default function Home() {
                     <input
                       type="text"
                       placeholder="e.g., Lesson 1: Faith"
+                      value={scripture}
+                      onChange={(e) => setScripture(e.target.value)}
+                    />
+                  </div>
+                </>
+              )}
+
+              {contentType === "weeklyPlanner" && (
+                <>
+                  <div className="form-group">
+                    <label>Start Date</label>
+                    <input
+                      type="date"
+                      value={serviceTime}
+                      onChange={(e) => setServiceTime(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Focus Theme</label>
+                    <input
+                      type="text"
+                      placeholder="e.g., This week's theme"
                       value={scripture}
                       onChange={(e) => setScripture(e.target.value)}
                     />
