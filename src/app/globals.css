@@ -1,24 +1,26 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@300;400;500;600&display=swap');
 
 :root {
-  --primary: #2D5016;
-  --primary-light: #4A7C23;
-  --primary-dark: #1E3A0F;
+  --primary: #1a472a;
+  --primary-light: #2d6a4f;
+  --primary-dark: #0f2d19;
   --secondary: #8B4513;
-  --gold: #D4A84B;
-  --gold-light: #E8C97A;
-  --cream: #FDF8F0;
-  --cream-dark: #F5EDE3;
-  --text: #2C2C2C;
-  --text-light: #666;
+  --gold: #b8941f;
+  --gold-light: #e8c97a;
+  --cream: #faf9f6;
+  --cream-dark: #f3efe6;
+  --text: #1a1a1a;
+  --text-light: #555;
   --text-lighter: #888;
+  --text-muted: #aaa;
   --white: #ffffff;
-  --border: #E5E0D8;
+  --border: #e2dfd8;
+  --border-light: #ece8e0;
   --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
-  --shadow-md: 0 4px 20px rgba(0,0,0,0.08);
-  --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
-  --radius: 12px;
-  --radius-sm: 8px;
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.1);
+  --radius: 10px;
+  --radius-sm: 6px;
 }
 
 :root.dark {
