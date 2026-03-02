@@ -57,6 +57,8 @@ export default function Home() {
   const [refining, setRefining] = useState(false);
   const [versions, setVersions] = useState<{ title: string; content: string }[]>([]);
   const [darkMode, setDarkMode] = useState(false);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [previewContent, setPreviewContent] = useState<{ title: string; content: string } | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const DRAFT_KEY = "sda-content-draft";
@@ -289,6 +291,23 @@ export default function Home() {
     setTopic(item.topic);
     setOutput({ title: item.title, content: item.content });
     setShowHistory(false);
+  };
+
+  const openPreview = (item: HistoryItem) => {
+    setPreviewContent({ title: item.title, content: item.content });
+    setShowPreviewModal(true);
+  };
+
+  const closePreview = () => {
+    setShowPreviewModal(false);
+    setPreviewContent(null);
+  };
+
+  const copyPreviewContent = async () => {
+    if (!previewContent) return;
+    await navigator.clipboard.writeText(previewContent.content);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const clearHistory = () => {
@@ -676,24 +695,32 @@ export default function Home() {
                   );
                 })
                 .map((item) => (
-                <button
-                  key={item.id}
-                  className="history-item"
-                  onClick={() => loadFromHistory(item)}
-                >
-                  <span className="history-icon">{contentTypeIcons[item.contentType]}</span>
-                  <div className="history-info">
-                    <span className="history-title">{item.topic}</span>
-                    <span className="history-meta">{item.timestamp}</span>
-                    {item.tags.length > 0 && (
-                      <div className="history-tags">
-                        {item.tags.map((tag, i) => (
-                          <span key={i} className="history-tag">{tag}</span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </button>
+                <div key={item.id} className="history-item-wrap">
+                  <button
+                    className="history-item"
+                    onClick={() => loadFromHistory(item)}
+                  >
+                    <span className="history-icon">{contentTypeIcons[item.contentType]}</span>
+                    <div className="history-info">
+                      <span className="history-title">{item.topic}</span>
+                      <span className="history-meta">{item.timestamp}</span>
+                      {item.tags.length > 0 && (
+                        <div className="history-tags">
+                          {item.tags.map((tag, i) => (
+                            <span key={i} className="history-tag">{tag}</span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                  <button 
+                    className="history-preview-btn"
+                    onClick={(e) => { e.stopPropagation(); openPreview(item); }}
+                    title="Preview"
+                  >
+                    👁️
+                  </button>
+                </div>
               ))}
             </div>
           )}
@@ -1052,6 +1079,20 @@ export default function Home() {
                 <span className="shortcut-desc">Copy content</span>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Preview Modal */}
+      {showPreviewModal && previewContent && (
+        <div className="scripture-modal-overlay" onClick={closePreview}>
+          <div className="scripture-modal preview-modal" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={closePreview}>×</button>
+            <h3>{previewContent.title}</h3>
+            <div className="preview-content">{previewContent.content}</div>
+            <button className="preview-copy-btn" onClick={copyPreviewContent}>
+              {copied ? "✓ Copied!" : "📋 Copy Content"}
+            </button>
           </div>
         </div>
       )}
