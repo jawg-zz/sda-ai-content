@@ -478,6 +478,7 @@ export default function Home() {
     announcement: "📢",
     bulletin: "📋",
     bible: "✝️",
+    sabbathSchool: "📗",
   };
 
   // Word count and reading time
@@ -494,6 +495,7 @@ export default function Home() {
     { id: "prayer", label: "Prayer" },
     { id: "announcement", label: "Announcement" },
     { id: "bulletin", label: "Bulletin" },
+    { id: "sabbathSchool", label: "Sabbath School" },
   ];
 
   const audiences = [
@@ -947,6 +949,33 @@ export default function Home() {
                     onChange={(e) => setServiceTime(e.target.value)}
                   />
                 </div>
+              )}
+
+              {contentType === "sabbathSchool" && (
+                <>
+                  <div className="form-group">
+                    <label>Quarter</label>
+                    <select
+                      value={serviceTime}
+                      onChange={(e) => setServiceTime(e.target.value)}
+                    >
+                      <option value="">Select Quarter</option>
+                      <option value="Q1">Q1 - January to March</option>
+                      <option value="Q2">Q2 - April to June</option>
+                      <option value="Q3">Q3 - July to September</option>
+                      <option value="Q4">Q4 - October to December</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Lesson Title</label>
+                    <input
+                      type="text"
+                      placeholder="e.g., Lesson 1: Faith"
+                      value={scripture}
+                      onChange={(e) => setScripture(e.target.value)}
+                    />
+                  </div>
+                </>
               )}
 
               <div className="form-group">
