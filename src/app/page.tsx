@@ -200,6 +200,23 @@ export default function Home() {
   }, [output]);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shareParam = params.get("share");
+    if (shareParam) {
+      try {
+        const decoded = JSON.parse(atob(shareParam));
+        setOutput({ title: decoded.title, content: decoded.content });
+        if (decoded.contentType) setContentType(decoded.contentType);
+        if (decoded.topic) setTopic(decoded.topic);
+        if (decoded.targetAudience) setTargetAudience(decoded.targetAudience);
+        window.history.replaceState({}, "", window.location.pathname);
+      } catch (e) {
+        console.error("Error decoding shared content:", e);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
@@ -284,6 +301,22 @@ export default function Home() {
     a.download = `${output.title.replace(/[^a-z0-9]/gi, "-").toLowerCase()}.${format}`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleShare = () => {
+    if (!output) return;
+    const shareData = {
+      title: output.title,
+      content: output.content,
+      contentType,
+      topic,
+      targetAudience,
+    };
+    const encoded = btoa(JSON.stringify(shareData));
+    const shareUrl = `${window.location.origin}${window.location.pathname}?share=${encoded}`;
+    navigator.clipboard.writeText(shareUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const loadFromHistory = (item: HistoryItem) => {
@@ -910,6 +943,13 @@ export default function Home() {
                     title="Copy to clipboard"
                   >
                     {copied ? "✓ Copied" : "📋 Copy"}
+                  </button>
+                  <button 
+                    className="action-btn"
+                    onClick={handleShare}
+                    title="Copy shareable link"
+                  >
+                    {copied ? "✓ Link Copied" : "🔗 Share"}
                   </button>
                   <button 
                     className="action-btn"
