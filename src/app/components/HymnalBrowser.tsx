@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 interface HymnVerse {
   label: string;
@@ -23,6 +24,17 @@ const FAVORITES_KEY = "sda-hymnal-favorites";
 const RECENT_KEY = "sda-hymnal-recent";
 
 const isRefrain = (label: string) => /refrain/i.test(label);
+
+const isTypingTarget = (target: EventTarget | null) => {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "SELECT" ||
+    tag === "TEXTAREA" ||
+    target.isContentEditable
+  );
+};
 
 const readStoredNumbers = (key: string): number[] => {
   try {
@@ -57,7 +69,11 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
   const [recent, setRecent] = useState<number[]>([]);
   const [fontSize, setFontSize] = useState(1.1);
   const [copyStatus, setCopyStatus] = useState<"" | "Copied!" | "Copy failed">("");
+  const [viewMode, setViewMode] = useState<"reading" | "presenter">("reading");
+  const [presenterVerse, setPresenterVerse] = useState(0);
+  const [presenterScale, setPresenterScale] = useState(1);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const presenterRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setFavorites(readStoredNumbers(FAVORITES_KEY));
@@ -150,12 +166,123 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     });
   }, []);
 
+  const enterPresenter = useCallback(() => {
+    if (!hymns.length) return;
+
+    let target = selected;
+    if (!target) {
+      const pool =
+        activeTab === "search"
+          ? searchResults
+          : activeTab === "favorites"
+            ? favoriteHymns
+            : browseHymns;
+      target = pool[0] ?? hymns[0] ?? null;
+      if (target) selectHymnNumber(target.number);
+    }
+    if (!target) return;
+
+    setPresenterVerse(0);
+    setViewMode("presenter");
+  }, [
+    activeTab,
+    browseHymns,
+    favoriteHymns,
+    hymns,
+    searchResults,
+    selectHymnNumber,
+    selected,
+  ]);
+
+  const stepHymn = useCallback(
+    (direction: -1 | 1) => {
+      if (!selected) return;
+      const index = hymns.findIndex((h) => h.number === selected.number);
+      if (index === -1) return;
+      const target = hymns[index + direction];
+      if (!target) return;
+      selectHymnNumber(target.number);
+      setPresenterVerse(0);
+    },
+    [hymns, selectHymnNumber, selected]
+  );
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await presenterRef.current?.requestFullscreen();
+      }
+    } catch {
+      // Fullscreen can be blocked by the browser; presenting still works.
+    }
+  };
+
+  const changePresenterScale = (delta: number) => {
+    setPresenterScale((prev) =>
+      Math.min(1.5, Math.max(0.8, Math.round((prev + delta) * 10) / 10))
+    );
+  };
+
+  // Keep the page behind the presenter overlay from scrolling.
+  useEffect(() => {
+    if (viewMode !== "presenter") return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [viewMode]);
+
+  // Every hymn starts from its first slide.
+  useEffect(() => {
+    setPresenterVerse(0);
+  }, [selectedHymn]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose?.();
+        if (viewMode === "presenter") {
+          e.preventDefault();
+          setViewMode("reading");
+        } else {
+          onClose?.();
+        }
         return;
       }
+
+      if (isTypingTarget(e.target)) return;
+
+      if (viewMode === "presenter") {
+        const lastSlide = Math.max(0, (selected?.verses.length ?? 1) - 1);
+        switch (e.key) {
+          case "ArrowRight":
+          case "ArrowDown":
+          case "PageDown":
+          case " ":
+            e.preventDefault();
+            setPresenterVerse((prev) => Math.min(prev + 1, lastSlide));
+            return;
+          case "ArrowLeft":
+          case "ArrowUp":
+          case "PageUp":
+            e.preventDefault();
+            setPresenterVerse((prev) => Math.max(prev - 1, 0));
+            return;
+          case "Home":
+            e.preventDefault();
+            setPresenterVerse(0);
+            return;
+          case "End":
+            e.preventDefault();
+            setPresenterVerse(lastSlide);
+            return;
+          default:
+            return;
+        }
+      }
+
       if (selectedHymn === null) return;
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
 
@@ -171,7 +298,7 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [hymns, onClose, selectedHymn, selectHymnNumber]);
+  }, [hymns, onClose, selected, selectedHymn, selectHymnNumber, viewMode]);
 
   const toggleFavorite = (number: number) => {
     setFavorites((prev) => {
@@ -253,6 +380,14 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
           >
             {copyStatus || "Copy Lyrics"}
           </button>
+          <button
+            type="button"
+            className="hymnal-action-btn hymnal-present-btn"
+            onClick={enterPresenter}
+            title="Present this hymn full screen"
+          >
+            Present
+          </button>
           <div className="hymnal-font-controls" role="group" aria-label="Lyrics font size">
             <button
               type="button"
@@ -328,19 +463,181 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     </button>
   );
 
+  if (viewMode === "presenter" && selected) {
+    const verses = selected.verses;
+    const slideCount = Math.max(1, verses.length);
+    const verse = verses[presenterVerse] ?? verses[0];
+    const verseLabel = verse?.label || `Verse ${presenterVerse + 1}`;
+    const isFirstSlide = presenterVerse === 0;
+    const isLastSlide = presenterVerse >= verses.length - 1;
+    const hymnIndex = hymns.findIndex((h) => h.number === selected.number);
+    const hasPrevHymn = hymnIndex > 0;
+    const hasNextHymn = hymnIndex >= 0 && hymnIndex < hymns.length - 1;
+
+    const overlay = (
+      <div
+        className="hymnal-presenter"
+        ref={presenterRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Presenter: Hymn ${selected.number}, ${selected.title}`}
+      >
+        <div className="hymnal-presenter-top">
+          <div className="hymnal-presenter-heading">
+            <span className="hymnal-presenter-number">#{selected.number}</span>
+            <span className="hymnal-presenter-title">{selected.title}</span>
+          </div>
+          <div className="hymnal-presenter-controls">
+            <button
+              type="button"
+              className="hymnal-presenter-btn"
+              onClick={() => changePresenterScale(-0.1)}
+              disabled={presenterScale <= 0.8}
+              aria-label="Decrease lyric size"
+              title="Decrease lyric size"
+            >
+              A−
+            </button>
+            <button
+              type="button"
+              className="hymnal-presenter-btn"
+              onClick={() => changePresenterScale(0.1)}
+              disabled={presenterScale >= 1.5}
+              aria-label="Increase lyric size"
+              title="Increase lyric size"
+            >
+              A+
+            </button>
+            <button
+              type="button"
+              className="hymnal-presenter-btn"
+              onClick={toggleFullscreen}
+              title="Toggle fullscreen"
+            >
+              ⛶ Fullscreen
+            </button>
+            <button
+              type="button"
+              className="hymnal-presenter-btn hymnal-presenter-exit"
+              onClick={() => setViewMode("reading")}
+            >
+              Exit Presenter
+            </button>
+          </div>
+        </div>
+
+        <div
+          className="hymnal-presenter-stage"
+          onClick={() => {
+            if (!isLastSlide) setPresenterVerse((prev) => Math.min(prev + 1, verses.length - 1));
+          }}
+        >
+          <div className="hymnal-presenter-slide">
+            <div
+              className={`hymnal-presenter-label ${verse && isRefrain(verse.label) ? "refrain" : ""}`.trim()}
+            >
+              {verseLabel}
+            </div>
+            <div
+              className="hymnal-presenter-text"
+              style={{
+                fontSize: `calc(clamp(1.6rem, 4.2vw, 3.8rem) * ${presenterScale})`,
+              }}
+            >
+              {verse?.text ?? ""}
+            </div>
+          </div>
+        </div>
+
+        <div className="hymnal-presenter-bottom">
+          <div className="hymnal-presenter-hymn-nav">
+            <button
+              type="button"
+              className="hymnal-presenter-hymn-btn"
+              onClick={() => stepHymn(-1)}
+              disabled={!hasPrevHymn}
+              aria-label="Previous hymn"
+            >
+              ← Hymn
+            </button>
+            <button
+              type="button"
+              className="hymnal-presenter-hymn-btn"
+              onClick={() => stepHymn(1)}
+              disabled={!hasNextHymn}
+              aria-label="Next hymn"
+            >
+              Hymn →
+            </button>
+          </div>
+
+          <div className="hymnal-presenter-slide-nav">
+            <button
+              type="button"
+              className="hymnal-presenter-slide-btn"
+              onClick={() => setPresenterVerse((prev) => Math.max(prev - 1, 0))}
+              disabled={isFirstSlide}
+            >
+              ← Previous
+            </button>
+            <span className="hymnal-presenter-progress">
+              Slide {Math.min(presenterVerse + 1, slideCount)} of {slideCount}
+            </span>
+            <button
+              type="button"
+              className="hymnal-presenter-slide-btn"
+              onClick={() => setPresenterVerse((prev) => Math.min(prev + 1, verses.length - 1))}
+              disabled={isLastSlide}
+            >
+              Next →
+            </button>
+          </div>
+
+          <div className="hymnal-presenter-bottom-spacer" aria-hidden="true" />
+        </div>
+      </div>
+    );
+
+    // Portal to <body> so the overlay is not trapped by the browser panel's
+    // backdrop-filter/overflow containing block and can cover the site header.
+    return typeof document === "undefined"
+      ? overlay
+      : createPortal(overlay, document.body);
+  }
+
   return (
     <div className="bible-browser hymnal-browser" role="region" aria-label="SDA Hymnal">
       <div className="bible-browser-header hymnal-header">
         <h3>🎵 SDA Hymnal</h3>
-        <button
-          type="button"
-          className="clear-btn"
-          onClick={() => onClose?.()}
-          aria-label="Close hymnal"
-          title="Close hymnal"
-        >
-          ✕
-        </button>
+        <div className="hymnal-header-right">
+          <div className="hymnal-mode-switch" role="group" aria-label="Hymnal view mode">
+            <button
+              type="button"
+              className={`hymnal-mode-btn ${viewMode === "reading" ? "active" : ""}`.trim()}
+              aria-pressed={viewMode === "reading"}
+              onClick={() => setViewMode("reading")}
+            >
+              Reading
+            </button>
+            <button
+              type="button"
+              className={`hymnal-mode-btn ${viewMode === "presenter" ? "active" : ""}`.trim()}
+              aria-pressed={viewMode === "presenter"}
+              onClick={enterPresenter}
+            >
+              Presenter
+            </button>
+          </div>
+          <button
+            type="button"
+            className="clear-btn"
+            onClick={() => onClose?.()}
+            aria-label="Close hymnal"
+            title="Close hymnal"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
       <div className="bible-tabs hymnal-tabs" role="tablist" aria-label="Hymnal views">

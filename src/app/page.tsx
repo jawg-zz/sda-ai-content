@@ -245,8 +245,6 @@ export default function Home() {
           setClickedScripture(null);
         } else if (showBibleBrowser) {
           setShowBibleBrowser(false);
-        } else if (showHymnal) {
-          setShowHymnal(false);
         } else if (showHistory) {
           setShowHistory(false);
         } else if (showShortcuts) {
@@ -257,7 +255,7 @@ export default function Home() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [loading, topic, clickedScripture, showBibleBrowser, showHymnal, showHistory, showShortcuts]);
+  }, [loading, topic, clickedScripture, showBibleBrowser, showHistory, showShortcuts]);
 
   const saveToHistory = (data: { title: string; content: string }) => {
     const tagsInput = prompt("Enter tags (comma-separated, optional):");

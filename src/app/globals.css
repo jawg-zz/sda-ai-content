@@ -2671,3 +2671,352 @@ footer {
     font-size: 0.78rem;
   }
 }
+
+/* ========== HYMNAL MODE SWITCH ========== */
+.hymnal-header {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hymnal-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.hymnal-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--cream-dark);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.hymnal-mode-btn {
+  border: none;
+  background: none;
+  color: var(--text-light);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.hymnal-mode-btn:hover {
+  color: var(--primary);
+}
+
+.hymnal-mode-btn.active {
+  background: var(--white);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+:root.dark .hymnal-mode-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+/* ========== HYMNAL PRESENTER ========== */
+.hymnal-presenter {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+  color: var(--text);
+  border-top: 5px solid var(--gold);
+  padding: 1rem 1.5rem 1.25rem;
+}
+
+.hymnal-presenter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.hymnal-presenter-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.hymnal-presenter-number {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+
+.hymnal-presenter-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hymnal-presenter-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hymnal-presenter-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-light);
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.hymnal-presenter-btn:hover:not(:disabled) {
+  border-color: var(--gold);
+  color: var(--text);
+}
+
+.hymnal-presenter-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hymnal-presenter-exit {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.hymnal-presenter-stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 2rem;
+}
+
+.hymnal-presenter-slide {
+  margin: auto;
+  width: 100%;
+  max-width: 1200px;
+  text-align: center;
+}
+
+.hymnal-presenter-label {
+  font-size: clamp(0.7rem, 1vw, 0.9rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  margin-bottom: clamp(0.8rem, 2vw, 1.6rem);
+}
+
+.hymnal-presenter-text {
+  white-space: pre-line;
+  font-family: 'Source Sans 3', sans-serif;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.hymnal-presenter-bottom {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.hymnal-presenter-hymn-nav {
+  display: flex;
+  gap: 0.4rem;
+  justify-self: start;
+}
+
+.hymnal-presenter-bottom-spacer {
+  justify-self: end;
+}
+
+.hymnal-presenter-hymn-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-lighter);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.hymnal-presenter-hymn-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--gold);
+}
+
+.hymnal-presenter-hymn-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hymnal-presenter-slide-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  justify-self: center;
+}
+
+.hymnal-presenter-slide-btn {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0.55rem 1.1rem;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.hymnal-presenter-slide-btn:hover:not(:disabled) {
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.hymnal-presenter-slide-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  box-shadow: none;
+}
+
+.hymnal-presenter-progress {
+  color: var(--text-light);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .hymnal-presenter {
+    padding: 0.75rem 1rem 1rem;
+    border-top-width: 4px;
+  }
+
+  .hymnal-presenter-top {
+    gap: 0.5rem;
+  }
+
+  .hymnal-presenter-title {
+    max-width: 60vw;
+    font-size: 0.95rem;
+  }
+
+  .hymnal-presenter-controls {
+    gap: 0.3rem;
+  }
+
+  .hymnal-presenter-btn {
+    padding: 0.28rem 0.55rem;
+    font-size: 0.68rem;
+  }
+
+  .hymnal-presenter-stage {
+    padding: 1rem 0.75rem;
+  }
+
+  .hymnal-presenter-bottom {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    justify-items: center;
+  }
+
+  .hymnal-presenter-bottom-spacer {
+    display: none;
+  }
+
+  .hymnal-presenter-hymn-nav {
+    justify-self: center;
+  }
+
+  .hymnal-presenter-slide-nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .hymnal-presenter-slide-btn {
+    padding: 0.5rem 0.8rem;
+    font-size: 0.9rem;
+  }
+
+  .hymnal-header-right {
+    gap: 0.4rem;
+  }
+
+  .hymnal-mode-btn {
+    padding: 0.28rem 0.55rem;
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .hymnal-presenter {
+    padding: 0.5rem 0.6rem 0.75rem;
+  }
+
+  .hymnal-presenter-heading {
+    width: 100%;
+  }
+
+  .hymnal-presenter-title {
+    max-width: 70vw;
+  }
+
+  .hymnal-presenter-controls {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 0.25rem;
+  }
+
+  .hymnal-presenter-btn {
+    padding: 0.24rem 0.45rem;
+    font-size: 0.62rem;
+  }
+
+  .hymnal-mode-btn {
+    padding: 0.25rem 0.45rem;
+    font-size: 0.65rem;
+  }
+
+  .hymnal-presenter-slide-btn {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.8rem;
+  }
+
+  .hymnal-presenter-progress {
+    font-size: 0.7rem;
+  }
+}
