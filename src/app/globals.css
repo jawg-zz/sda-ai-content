@@ -978,6 +978,22 @@ footer {
   .logo {
     flex-direction: column;
   }
+
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    row-gap: 0.5rem;
+  }
+
+  .header-divider {
+    display: none;
+  }
+
+  .header-group {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
   
   .content-types {
     grid-template-columns: repeat(3, 1fr);
