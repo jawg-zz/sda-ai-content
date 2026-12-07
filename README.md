@@ -8,6 +8,11 @@ AI-powered content generator for Seventh-day Adventist churches.
 - Bible study guides
 - Prayer points
 - Church announcements
+- SDA Hymnal browser (695 hymns, search, favorites)
+
+## Hymn Data
+
+The hymnal browser reads `public/hymns.json` (695 entries). Data was assembled from the public `sda-hymnal` package (derived from obaraIII/SDAHymnal).
 
 ## Quick Start (Local)
 
