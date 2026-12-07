@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import { pdf } from "@react-pdf/renderer";
 import { PDFDocument } from "./components/PDFDocument";
 import BibleBrowser from "./components/BibleBrowser";
+import HymnalBrowser from "./components/HymnalBrowser";
 
 interface Heading {
   id: string;
@@ -49,6 +50,7 @@ export default function Home() {
   const [headings, setHeadings] = useState<Heading[]>([]);
   const [activeHeading, setActiveHeading] = useState("");
   const [showBibleBrowser, setShowBibleBrowser] = useState(false);
+  const [showHymnal, setShowHymnal] = useState(false);
   const [clickedScripture, setClickedScripture] = useState<{ reference: string; text: string } | null>(null);
   const [hasDraft, setHasDraft] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -243,6 +245,8 @@ export default function Home() {
           setClickedScripture(null);
         } else if (showBibleBrowser) {
           setShowBibleBrowser(false);
+        } else if (showHymnal) {
+          setShowHymnal(false);
         } else if (showHistory) {
           setShowHistory(false);
         } else if (showShortcuts) {
@@ -253,7 +257,7 @@ export default function Home() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [loading, topic, clickedScripture, showBibleBrowser, showHistory, showShortcuts]);
+  }, [loading, topic, clickedScripture, showBibleBrowser, showHymnal, showHistory, showShortcuts]);
 
   const saveToHistory = (data: { title: string; content: string }) => {
     const tagsInput = prompt("Enter tags (comma-separated, optional):");
@@ -723,6 +727,13 @@ export default function Home() {
               >
                 Bible
               </button>
+              <button
+                className="header-btn-simple"
+                onClick={() => setShowHymnal(!showHymnal)}
+                title="Open SDA Hymnal"
+              >
+                Hymnal
+              </button>
               <button 
                 className="dark-mode-toggle"
                 onClick={() => setDarkMode(!darkMode)}
@@ -747,6 +758,10 @@ export default function Home() {
           onVerseSelect={(verse) => setClickedScripture(verse)}
           onClose={() => setShowBibleBrowser(false)}
         />
+      )}
+
+      {showHymnal && (
+        <HymnalBrowser onClose={() => setShowHymnal(false)} />
       )}
 
       {showHistory && (

@@ -1,0 +1,550 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+interface HymnVerse {
+  label: string;
+  text: string;
+}
+
+interface Hymn {
+  number: number;
+  title: string;
+  section: string;
+  subsection?: string;
+  verses: HymnVerse[];
+}
+
+interface HymnalBrowserProps {
+  onClose?: () => void;
+}
+
+const FAVORITES_KEY = "sda-hymnal-favorites";
+const RECENT_KEY = "sda-hymnal-recent";
+
+const isRefrain = (label: string) => /refrain/i.test(label);
+
+const readStoredNumbers = (key: string): number[] => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((n): n is number => typeof n === "number")
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeStoredNumbers = (key: string, value: number[]) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage may be unavailable (private mode); favorites simply won't persist.
+  }
+};
+
+export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
+  const [hymns, setHymns] = useState<Hymn[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [activeTab, setActiveTab] = useState<"browse" | "search" | "favorites">("browse");
+  const [selectedSection, setSelectedSection] = useState("All");
+  const [selectedHymn, setSelectedHymn] = useState<number | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [favorites, setFavorites] = useState<number[]>([]);
+  const [recent, setRecent] = useState<number[]>([]);
+  const [fontSize, setFontSize] = useState(1.1);
+  const [copyStatus, setCopyStatus] = useState<"" | "Copied!" | "Copy failed">("");
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setFavorites(readStoredNumbers(FAVORITES_KEY));
+    setRecent(readStoredNumbers(RECENT_KEY));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch("/hymns.json")
+      .then((res) => {
+        if (!res.ok) throw new Error(`Failed to load hymns: ${res.status}`);
+        return res.json();
+      })
+      .then((data: Hymn[]) => {
+        if (cancelled) return;
+        setHymns(Array.isArray(data) ? data : []);
+        setLoadError("");
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        console.error("Error loading hymns:", err);
+        setLoadError("Could not load the hymnal. Please try again later.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    };
+  }, []);
+
+  const sections = useMemo(
+    () => Array.from(new Set(hymns.map((h) => h.section))),
+    [hymns]
+  );
+
+  const selected = useMemo(
+    () => (selectedHymn === null ? null : hymns.find((h) => h.number === selectedHymn) ?? null),
+    [hymns, selectedHymn]
+  );
+
+  const browseHymns = useMemo(
+    () => (selectedSection === "All" ? hymns : hymns.filter((h) => h.section === selectedSection)),
+    [hymns, selectedSection]
+  );
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return hymns.filter(
+      (h) =>
+        String(h.number).includes(q) ||
+        h.title.toLowerCase().includes(q) ||
+        h.section.toLowerCase().includes(q) ||
+        h.verses.some((v) => v.text.toLowerCase().includes(q))
+    );
+  }, [hymns, searchQuery]);
+
+  const favoriteHymns = useMemo(
+    () =>
+      favorites
+        .map((number) => hymns.find((h) => h.number === number))
+        .filter((h): h is Hymn => Boolean(h)),
+    [favorites, hymns]
+  );
+
+  const recentHymns = useMemo(
+    () =>
+      recent
+        .map((number) => hymns.find((h) => h.number === number))
+        .filter((h): h is Hymn => Boolean(h)),
+    [recent, hymns]
+  );
+
+  const selectHymnNumber = useCallback((number: number) => {
+    setSelectedHymn(number);
+    setCopyStatus("");
+    setRecent((prev) => {
+      const next = [number, ...prev.filter((n) => n !== number)].slice(0, 10);
+      writeStoredNumbers(RECENT_KEY, next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose?.();
+        return;
+      }
+      if (selectedHymn === null) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+
+      const index = hymns.findIndex((h) => h.number === selectedHymn);
+      if (index === -1) return;
+      const direction = e.key === "ArrowLeft" ? -1 : 1;
+      const target = hymns[index + direction];
+      if (target) {
+        e.preventDefault();
+        selectHymnNumber(target.number);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [hymns, onClose, selectedHymn, selectHymnNumber]);
+
+  const toggleFavorite = (number: number) => {
+    setFavorites((prev) => {
+      const next = prev.includes(number)
+        ? prev.filter((n) => n !== number)
+        : [...prev, number];
+      writeStoredNumbers(FAVORITES_KEY, next);
+      return next;
+    });
+  };
+
+  const copyLyrics = async (hymn: Hymn) => {
+    const body = [
+      `Hymn ${hymn.number} — ${hymn.title}`,
+      hymn.section,
+      "",
+      ...hymn.verses.map((v) => `${v.label}\n${v.text}`),
+    ].join("\n\n");
+
+    try {
+      await navigator.clipboard.writeText(body);
+      setCopyStatus("Copied!");
+    } catch {
+      setCopyStatus("Copy failed");
+    }
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopyStatus(""), 1800);
+  };
+
+  const changeFontSize = (delta: number) => {
+    setFontSize((prev) =>
+      Math.min(1.6, Math.max(0.9, Math.round((prev + delta) * 10) / 10))
+    );
+  };
+
+  const renderDetail = (hymn: Hymn, backButtonClass: string) => {
+    const index = hymns.findIndex((h) => h.number === hymn.number);
+    const prev = index > 0 ? hymns[index - 1] : null;
+    const next = index >= 0 && index < hymns.length - 1 ? hymns[index + 1] : null;
+    const isFavorite = favorites.includes(hymn.number);
+
+    return (
+      <article className="hymnal-detail" aria-label={`Hymn ${hymn.number}: ${hymn.title}`}>
+        <div className="hymnal-detail-top">
+          <div>
+            <div className="hymnal-number">#{hymn.number}</div>
+            <h4 className="hymnal-title">{hymn.title}</h4>
+            <div className="hymnal-section-label">
+              {hymn.section}
+              {hymn.subsection ? ` · ${hymn.subsection}` : ""}
+            </div>
+          </div>
+          <button
+            type="button"
+            className={`hymnal-back-btn ${backButtonClass}`.trim()}
+            onClick={() => setSelectedHymn(null)}
+            aria-label="Back to hymn list"
+          >
+            ← Back
+          </button>
+        </div>
+
+        <div className="hymnal-actions">
+          <button
+            type="button"
+            className={`hymnal-action-btn ${isFavorite ? "active" : ""}`.trim()}
+            onClick={() => toggleFavorite(hymn.number)}
+            aria-pressed={isFavorite}
+            aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+            title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+          >
+            {isFavorite ? "★ Favorited" : "☆ Favorite"}
+          </button>
+          <button
+            type="button"
+            className="hymnal-action-btn"
+            onClick={() => copyLyrics(hymn)}
+            title="Copy hymn lyrics to clipboard"
+          >
+            {copyStatus || "Copy Lyrics"}
+          </button>
+          <div className="hymnal-font-controls" role="group" aria-label="Lyrics font size">
+            <button
+              type="button"
+              className="hymnal-font-btn"
+              onClick={() => changeFontSize(-0.1)}
+              disabled={fontSize <= 0.9}
+              aria-label="Decrease font size"
+              title="Decrease font size"
+            >
+              A−
+            </button>
+            <span className="hymnal-font-value">{fontSize.toFixed(1)}×</span>
+            <button
+              type="button"
+              className="hymnal-font-btn"
+              onClick={() => changeFontSize(0.1)}
+              disabled={fontSize >= 1.6}
+              aria-label="Increase font size"
+              title="Increase font size"
+            >
+              A+
+            </button>
+          </div>
+        </div>
+
+        <div className="hymnal-verses" style={{ fontSize: `${fontSize}rem` }}>
+          {hymn.verses.map((verse, i) => (
+            <div
+              key={i}
+              className={`hymnal-verse ${isRefrain(verse.label) ? "refrain" : ""}`.trim()}
+            >
+              <div className="hymnal-verse-label">{verse.label || `Verse ${i + 1}`}</div>
+              <div className="hymnal-verse-text">{verse.text}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="hymnal-nav">
+          <button
+            type="button"
+            className="hymnal-nav-btn"
+            onClick={() => prev && selectHymnNumber(prev.number)}
+            disabled={!prev}
+            aria-label={prev ? `Previous hymn: ${prev.title}` : "No previous hymn"}
+          >
+            ← {prev ? `#${prev.number}` : "Previous"}
+          </button>
+          <button
+            type="button"
+            className="hymnal-nav-btn"
+            onClick={() => next && selectHymnNumber(next.number)}
+            disabled={!next}
+            aria-label={next ? `Next hymn: ${next.title}` : "No next hymn"}
+          >
+            {next ? `#${next.number}` : "Next"} →
+          </button>
+        </div>
+      </article>
+    );
+  };
+
+  const renderListRow = (hymn: Hymn) => (
+    <button
+      key={hymn.number}
+      type="button"
+      className={`hymnal-list-item ${selectedHymn === hymn.number ? "active" : ""}`.trim()}
+      onClick={() => selectHymnNumber(hymn.number)}
+      aria-current={selectedHymn === hymn.number ? "true" : undefined}
+      title={`${hymn.number} — ${hymn.title}`}
+    >
+      <span className="hymnal-list-number">{hymn.number}</span>
+      <span className="hymnal-list-title">{hymn.title}</span>
+    </button>
+  );
+
+  return (
+    <div className="bible-browser hymnal-browser" role="region" aria-label="SDA Hymnal">
+      <div className="bible-browser-header hymnal-header">
+        <h3>🎵 SDA Hymnal</h3>
+        <button
+          type="button"
+          className="clear-btn"
+          onClick={() => onClose?.()}
+          aria-label="Close hymnal"
+          title="Close hymnal"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div className="bible-tabs hymnal-tabs" role="tablist" aria-label="Hymnal views">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "browse"}
+          className={`bible-tab ${activeTab === "browse" ? "active" : ""}`.trim()}
+          onClick={() => {
+            setActiveTab("browse");
+            setSelectedHymn(null);
+          }}
+        >
+          📑 Browse
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "search"}
+          className={`bible-tab ${activeTab === "search" ? "active" : ""}`.trim()}
+          onClick={() => {
+            setActiveTab("search");
+            setSelectedHymn(null);
+          }}
+        >
+          🔍 Search
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "favorites"}
+          className={`bible-tab ${activeTab === "favorites" ? "active" : ""}`.trim()}
+          onClick={() => {
+            setActiveTab("favorites");
+            setSelectedHymn(null);
+          }}
+        >
+          ★ Favorites
+        </button>
+      </div>
+
+      <div className="bible-content hymnal-content">
+        {loading && <div className="hymnal-status">Loading hymns…</div>}
+
+        {!loading && loadError && <div className="hymnal-status hymnal-error">{loadError}</div>}
+
+        {!loading && !loadError && activeTab === "browse" && (
+          <div className="hymnal-browse">
+            <div className="hymnal-layout">
+              <div className={`hymnal-list-pane ${selected ? "hymnal-hide-mobile" : ""}`.trim()}>
+                <div className="hymnal-section-row">
+                  <label className="hymnal-section-label-text" htmlFor="hymnal-section-select">
+                    Section
+                  </label>
+                  <select
+                    id="hymnal-section-select"
+                    className="bible-select hymnal-section-select"
+                    value={selectedSection}
+                    onChange={(e) => setSelectedSection(e.target.value)}
+                  >
+                    <option value="All">All sections</option>
+                    {sections.map((section) => (
+                      <option key={section} value={section}>
+                        {section}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="hymnal-count">{browseHymns.length} hymns</span>
+                </div>
+
+                {recentHymns.length > 0 && (
+                  <div className="hymnal-recent">
+                    <span className="hymnal-recent-label">Recent</span>
+                    <div className="hymnal-recent-list">
+                      {recentHymns.map((hymn) => (
+                        <button
+                          key={hymn.number}
+                          type="button"
+                          className="hymnal-recent-chip"
+                          onClick={() => selectHymnNumber(hymn.number)}
+                          title={`${hymn.number} — ${hymn.title}`}
+                        >
+                          {hymn.number} · {hymn.title}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="hymnal-list" role="list">
+                  {browseHymns.map((hymn) => (
+                    <div key={hymn.number} role="listitem">
+                      {renderListRow(hymn)}
+                    </div>
+                  ))}
+                  {browseHymns.length === 0 && (
+                    <p className="hymnal-hint">No hymns in this section.</p>
+                  )}
+                </div>
+              </div>
+
+              <div className={`hymnal-detail-pane ${selected ? "" : "hymnal-hide-mobile"}`.trim()}>
+                {selected ? (
+                  renderDetail(selected, "hymnal-back-mobile")
+                ) : (
+                  <div className="hymnal-placeholder">
+                    <span className="hymnal-placeholder-icon">🎵</span>
+                    <p>Select a hymn to read its lyrics.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {!loading && !loadError && activeTab === "search" && (
+          <div className="hymnal-search">
+            {selected ? (
+              renderDetail(selected, "")
+            ) : (
+              <>
+                <input
+                  type="text"
+                  className="search-input hymnal-search-input"
+                  placeholder="Search by number, title, section, or lyrics…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label="Search hymns"
+                />
+                {searchQuery.trim() ? (
+                  <div className="hymnal-search-count">
+                    {searchResults.length} {searchResults.length === 1 ? "result" : "results"}
+                  </div>
+                ) : (
+                  <p className="hymnal-hint">
+                    Search all {hymns.length} hymns by number, title, section, or lyric text.
+                  </p>
+                )}
+                <div className="hymnal-results">
+                  {searchResults.map((hymn) => (
+                    <button
+                      key={hymn.number}
+                      type="button"
+                      className="hymnal-result-item"
+                      onClick={() => selectHymnNumber(hymn.number)}
+                    >
+                      <span className="hymnal-result-num">{hymn.number}</span>
+                      <span className="hymnal-result-body">
+                        <span className="hymnal-result-title">{hymn.title}</span>
+                        <span className="hymnal-result-section">{hymn.section}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {!loading && !loadError && activeTab === "favorites" && (
+          <div className="hymnal-favorites">
+            {selected ? (
+              renderDetail(selected, "")
+            ) : favoriteHymns.length > 0 ? (
+              <>
+                <div className="hymnal-search-count">
+                  {favoriteHymns.length} saved {favoriteHymns.length === 1 ? "hymn" : "hymns"}
+                </div>
+                <div className="hymnal-results">
+                  {favoriteHymns.map((hymn) => (
+                    <div key={hymn.number} className="hymnal-fav-item">
+                      <button
+                        type="button"
+                        className="hymnal-fav-open"
+                        onClick={() => selectHymnNumber(hymn.number)}
+                      >
+                        <span className="hymnal-result-num">{hymn.number}</span>
+                        <span className="hymnal-result-body">
+                          <span className="hymnal-result-title">{hymn.title}</span>
+                          <span className="hymnal-result-section">{hymn.section}</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="hymnal-fav-remove"
+                        onClick={() => toggleFavorite(hymn.number)}
+                        aria-label={`Remove hymn ${hymn.number} from favorites`}
+                        title="Remove from favorites"
+                      >
+                        ★
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="hymnal-placeholder">
+                <span className="hymnal-placeholder-icon">☆</span>
+                <p>No favorites yet. Open a hymn and tap ☆ Favorite to save it.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
