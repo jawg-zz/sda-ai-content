@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface HymnVerse {
@@ -72,8 +72,11 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
   const [viewMode, setViewMode] = useState<"reading" | "presenter">("reading");
   const [presenterVerse, setPresenterVerse] = useState(0);
   const [presenterScale, setPresenterScale] = useState(1);
+  const [fitSize, setFitSize] = useState(48);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const presenterRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const slideRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setFavorites(readStoredNumbers(FAVORITES_KEY));
@@ -228,12 +231,78 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
   // Keep the page behind the presenter overlay from scrolling.
   useEffect(() => {
     if (viewMode !== "presenter") return;
-    const previous = document.body.style.overflow;
+    const previousBody = document.body.style.overflow;
+    const previousHtml = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = previous;
+      document.body.style.overflow = previousBody;
+      document.documentElement.style.overflow = previousHtml;
     };
   }, [viewMode]);
+
+  // Fit each slide to the available stage area instead of scrolling.
+  useLayoutEffect(() => {
+    if (viewMode !== "presenter") return;
+    const stage = stageRef.current;
+    const slide = slideRef.current;
+    if (!stage || !slide) return;
+
+    let frame = 0;
+    let disposed = false;
+
+    const fit = () => {
+      if (disposed) return;
+      const text = slide.querySelector<HTMLElement>(".hymnal-presenter-text");
+      if (!text) return;
+
+      const stageStyle = window.getComputedStyle(stage);
+      const padY = parseFloat(stageStyle.paddingTop) + parseFloat(stageStyle.paddingBottom);
+      const padX = parseFloat(stageStyle.paddingLeft) + parseFloat(stageStyle.paddingRight);
+      const availH = stage.clientHeight - padY;
+      const availW = stage.clientWidth - padX;
+      if (availH <= 0 || availW <= 0) return;
+
+      const max = Math.max(18, Math.min(84 * presenterScale, availH * 0.92, availW * 0.16));
+      const min = 10;
+      let size = max;
+
+      const apply = (value: number) => {
+        text.style.fontSize = `${value}px`;
+      };
+      const fits = () => slide.scrollHeight <= availH + 1 && slide.scrollWidth <= availW + 1;
+
+      apply(size);
+      while (size > min && !fits()) {
+        size = Math.max(min, size - 2);
+        apply(size);
+      }
+      setFitSize(size);
+    };
+
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    };
+
+    schedule();
+    const observer = new ResizeObserver(schedule);
+    observer.observe(stage);
+    window.addEventListener("resize", schedule);
+    if (document.fonts?.ready) {
+      document.fonts.ready
+        .then(() => {
+          if (!disposed) schedule();
+        })
+        .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", schedule);
+    };
+  }, [presenterScale, presenterVerse, selectedHymn, viewMode]);
 
   // Every hymn starts from its first slide.
   useEffect(() => {
@@ -528,11 +597,12 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
 
         <div
           className="hymnal-presenter-stage"
+          ref={stageRef}
           onClick={() => {
             if (!isLastSlide) setPresenterVerse((prev) => Math.min(prev + 1, verses.length - 1));
           }}
         >
-          <div className="hymnal-presenter-slide">
+          <div className="hymnal-presenter-slide" ref={slideRef}>
             <div
               className={`hymnal-presenter-label ${verse && isRefrain(verse.label) ? "refrain" : ""}`.trim()}
             >
@@ -540,9 +610,7 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
             </div>
             <div
               className="hymnal-presenter-text"
-              style={{
-                fontSize: `calc(clamp(1.6rem, 4.2vw, 3.8rem) * ${presenterScale})`,
-              }}
+              style={{ fontSize: `${fitSize}px` }}
             >
               {verse?.text ?? ""}
             </div>
