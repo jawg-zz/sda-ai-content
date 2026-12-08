@@ -923,10 +923,30 @@ export default function Home() {
         </div>
       )}
 
-      <main className="container">
+      <main className="container app-main">
+        <section className="page-heading">
+          <div className="page-heading-copy">
+            <span className="eyebrow">Sabbath preparation workspace</span>
+            <h2>What will you create today?</h2>
+            <p>Draft sermons, devotionals, and church communications — with the hymnal and Bible close at hand.</p>
+          </div>
+          <div className="page-heading-meta" aria-label="Workspace resources">
+            <span>695 hymns</span>
+            <span>Bible browser</span>
+            <span>Auto-saved drafts</span>
+          </div>
+        </section>
+
         <div className="main-layout">
+          <div className="workspace-grid">
           <section className="form-section">
-            <h2>What would you like to create?</h2>
+            <div className="form-heading">
+              <div>
+                <h2>Create content</h2>
+                <p>Choose a format and give it a topic.</p>
+              </div>
+              {hasDraft && <span className="draft-badge">Draft saved</span>}
+            </div>
 
             <div className="content-types">
               {contentTypes.map((type) => (
@@ -1086,6 +1106,65 @@ export default function Home() {
               </button>
             )}
           </section>
+
+          <aside className="workspace-rail" aria-label="Workspace shortcuts">
+            <section className="rail-card">
+              <span className="rail-eyebrow">Library</span>
+              <button type="button" className="rail-link" onClick={() => setShowHymnal(true)}>
+                <span className="rail-link-icon">🎵</span>
+                <span className="rail-link-text">
+                  <strong>SDA Hymnal</strong>
+                  <small>695 hymns · presenter mode</small>
+                </span>
+                <span className="rail-link-arrow">→</span>
+              </button>
+              <button type="button" className="rail-link" onClick={() => setShowBibleBrowser(true)}>
+                <span className="rail-link-icon">📖</span>
+                <span className="rail-link-text">
+                  <strong>Bible browser</strong>
+                  <small>Read and search Scripture</small>
+                </span>
+                <span className="rail-link-arrow">→</span>
+              </button>
+            </section>
+
+            <section className="rail-card">
+              <div className="rail-card-head">
+                <span className="rail-eyebrow">Recent</span>
+                {history.length > 0 && (
+                  <button type="button" className="rail-text-btn" onClick={() => setShowHistory(true)}>View all</button>
+                )}
+              </div>
+              {history.length > 0 ? (
+                <div className="rail-recent-list">
+                  {history.slice(0, 3).map((item) => (
+                    <button key={item.id} type="button" className="rail-recent" onClick={() => loadFromHistory(item)}>
+                      <span className="rail-recent-icon">{contentTypeIcons[item.contentType]}</span>
+                      <span className="rail-recent-copy">
+                        <strong>{item.topic}</strong>
+                        <small>{item.timestamp}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="rail-empty">Your generated content will appear here.</p>
+              )}
+            </section>
+
+            <section className="rail-card rail-card-quiet">
+              <span className="rail-eyebrow">Draft</span>
+              <p className="rail-note">
+                {hasDraft
+                  ? "Your form is saved as a draft on this device."
+                  : "Start with a topic — your draft saves automatically."}
+              </p>
+              {hasDraft && (
+                <button type="button" className="rail-text-btn" onClick={clearDraft}>Clear draft</button>
+              )}
+            </section>
+          </aside>
+          </div>
 
           {loading && (
             <div className="loading">
