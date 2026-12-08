@@ -73,7 +73,16 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
   const [presenterVerse, setPresenterVerse] = useState(0);
   const [presenterScale, setPresenterScale] = useState(1);
   const [fitSize, setFitSize] = useState(48);
+  const [presenterBlank, setPresenterBlank] = useState(false);
+  const [chromeVisible, setChromeVisible] = useState(true);
+  const [jumpNumber, setJumpNumber] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const linkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chromeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastActivity = useRef(0);
+  const deepLinkApplied = useRef(false);
+  const previousFocus = useRef<HTMLElement | null>(null);
   const presenterRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const slideRef = useRef<HTMLDivElement | null>(null);
@@ -110,9 +119,37 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     };
   }, []);
 
+  // Deep link: /?hymn=108 or /?hymn=108&present=1
+  useEffect(() => {
+    if (deepLinkApplied.current || !hymns.length) return;
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("hymn");
+    const present = params.get("present");
+    const wantsPresenter = present === "1" || present === "true";
+    let targetNumber: number | null = null;
+
+    if (raw) {
+      const parsed = Number.parseInt(raw, 10);
+      if (Number.isFinite(parsed) && hymns.some((h) => h.number === parsed)) {
+        targetNumber = parsed;
+      }
+    } else if (wantsPresenter) {
+      targetNumber = hymns[0]?.number ?? null;
+    }
+
+    if (targetNumber !== null) {
+      setSelectedHymn(targetNumber);
+      setPresenterVerse(0);
+      if (wantsPresenter) setViewMode("presenter");
+    }
+    deepLinkApplied.current = true;
+  }, [hymns]);
+
   useEffect(() => {
     return () => {
       if (copyTimer.current) clearTimeout(copyTimer.current);
+      if (linkTimer.current) clearTimeout(linkTimer.current);
+      if (chromeTimer.current) clearTimeout(chromeTimer.current);
     };
   }, []);
 
@@ -162,12 +199,25 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
   const selectHymnNumber = useCallback((number: number) => {
     setSelectedHymn(number);
     setCopyStatus("");
+    setLinkCopied(false);
+    setPresenterBlank(false);
     setRecent((prev) => {
       const next = [number, ...prev.filter((n) => n !== number)].slice(0, 10);
       writeStoredNumbers(RECENT_KEY, next);
       return next;
     });
   }, []);
+
+  const jumpToHymn = useCallback(() => {
+    const parsed = Number.parseInt(jumpNumber, 10);
+    if (!Number.isFinite(parsed)) return;
+    const target = hymns.find((h) => h.number === parsed);
+    if (!target) return;
+    if (activeTab !== "browse") setActiveTab("browse");
+    if (selectedSection !== "All") setSelectedSection("All");
+    selectHymnNumber(target.number);
+    setJumpNumber("");
+  }, [activeTab, hymns, jumpNumber, selectHymnNumber, selectedSection]);
 
   const enterPresenter = useCallback(() => {
     if (!hymns.length) return;
@@ -185,7 +235,10 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     }
     if (!target) return;
 
+    previousFocus.current = document.activeElement as HTMLElement | null;
     setPresenterVerse(0);
+    setPresenterBlank(false);
+    setChromeVisible(true);
     setViewMode("presenter");
   }, [
     activeTab,
@@ -227,6 +280,52 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
       Math.min(1.5, Math.max(0.8, Math.round((prev + delta) * 10) / 10))
     );
   };
+
+  const showChrome = useCallback(() => {
+    setChromeVisible(true);
+    if (chromeTimer.current) clearTimeout(chromeTimer.current);
+    chromeTimer.current = setTimeout(() => setChromeVisible(false), 3500);
+  }, []);
+
+  // Auto-hide presenter chrome after a few idle seconds; any activity brings it back.
+  useEffect(() => {
+    if (viewMode !== "presenter") return;
+    showChrome();
+    const handleActivity = () => {
+      const now = Date.now();
+      if (now - lastActivity.current < 400) return;
+      lastActivity.current = now;
+      showChrome();
+    };
+    window.addEventListener("mousemove", handleActivity);
+    window.addEventListener("pointerdown", handleActivity);
+    window.addEventListener("keydown", handleActivity);
+    return () => {
+      window.removeEventListener("mousemove", handleActivity);
+      window.removeEventListener("pointerdown", handleActivity);
+      window.removeEventListener("keydown", handleActivity);
+      if (chromeTimer.current) clearTimeout(chromeTimer.current);
+      setChromeVisible(true);
+    };
+  }, [showChrome, viewMode]);
+
+  // Move focus into the presenter overlay and restore it on exit.
+  useEffect(() => {
+    if (viewMode !== "presenter") return;
+    if (!previousFocus.current) {
+      previousFocus.current = document.activeElement as HTMLElement | null;
+    }
+    presenterRef.current?.focus();
+    return () => {
+      const target = previousFocus.current;
+      if (target && target !== document.body && target.isConnected) {
+        target.focus();
+      } else {
+        document.querySelector<HTMLElement>('button[title="Open SDA Hymnal"]')?.focus();
+      }
+      previousFocus.current = null;
+    };
+  }, [viewMode]);
 
   // Keep the page behind the presenter overlay from scrolling.
   useEffect(() => {
@@ -324,8 +423,42 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
       if (isTypingTarget(e.target)) return;
 
       if (viewMode === "presenter") {
+        if (e.key === "Tab") {
+          if (!chromeVisible) {
+            showChrome();
+            return;
+          }
+          const root = presenterRef.current;
+          if (!root) return;
+          const focusables = Array.from(
+            root.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+          ).filter((el) => el.offsetParent !== null);
+          if (!focusables.length) {
+            e.preventDefault();
+            root.focus();
+            return;
+          }
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && (document.activeElement === first || document.activeElement === root)) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+          return;
+        }
+
         const lastSlide = Math.max(0, (selected?.verses.length ?? 1) - 1);
         switch (e.key) {
+          case "b":
+          case "B":
+            e.preventDefault();
+            setPresenterBlank((prev) => !prev);
+            return;
           case "ArrowRight":
           case "ArrowDown":
           case "PageDown":
@@ -367,7 +500,7 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [hymns, onClose, selected, selectedHymn, selectHymnNumber, viewMode]);
+  }, [chromeVisible, hymns, onClose, selected, selectedHymn, selectHymnNumber, showChrome, viewMode]);
 
   const toggleFavorite = (number: number) => {
     setFavorites((prev) => {
@@ -395,6 +528,18 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     }
     if (copyTimer.current) clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopyStatus(""), 1800);
+  };
+
+  const copyLink = async (hymn: Hymn) => {
+    const url = `${window.location.origin}/?hymn=${hymn.number}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+    } catch {
+      setLinkCopied(false);
+    }
+    if (linkTimer.current) clearTimeout(linkTimer.current);
+    linkTimer.current = setTimeout(() => setLinkCopied(false), 1800);
   };
 
   const changeFontSize = (delta: number) => {
@@ -448,6 +593,15 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
             title="Copy hymn lyrics to clipboard"
           >
             {copyStatus || "Copy Lyrics"}
+          </button>
+          <button
+            type="button"
+            className="hymnal-action-btn"
+            onClick={() => copyLink(hymn)}
+            title="Copy a shareable link to this hymn"
+            aria-label="Copy a shareable link to this hymn"
+          >
+            {linkCopied ? "✓ Link Copied" : "🔗 Link"}
           </button>
           <button
             type="button"
@@ -545,11 +699,12 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
 
     const overlay = (
       <div
-        className="hymnal-presenter"
+        className={`hymnal-presenter ${chromeVisible ? "" : "is-idle"}`.trim()}
         ref={presenterRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Presenter: Hymn ${selected.number}, ${selected.title}`}
+        tabIndex={-1}
       >
         <div className="hymnal-presenter-top">
           <div className="hymnal-presenter-heading">
@@ -579,6 +734,15 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
             </button>
             <button
               type="button"
+              className={`hymnal-presenter-btn ${presenterBlank ? "active" : ""}`.trim()}
+              onClick={() => setPresenterBlank((prev) => !prev)}
+              aria-pressed={presenterBlank}
+              title="Toggle blank screen (B)"
+            >
+              {presenterBlank ? "Show (B)" : "Blank (B)"}
+            </button>
+            <button
+              type="button"
               className="hymnal-presenter-btn"
               onClick={toggleFullscreen}
               title="Toggle fullscreen"
@@ -599,10 +763,19 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
           className="hymnal-presenter-stage"
           ref={stageRef}
           onClick={() => {
+            if (!chromeVisible) {
+              showChrome();
+              return;
+            }
+            if (presenterBlank) return;
             if (!isLastSlide) setPresenterVerse((prev) => Math.min(prev + 1, verses.length - 1));
           }}
         >
-          <div className="hymnal-presenter-slide" ref={slideRef}>
+          <div
+            className={`hymnal-presenter-slide ${presenterBlank ? "is-blanked" : ""}`.trim()}
+            ref={slideRef}
+            aria-hidden={presenterBlank}
+          >
             <div
               className={`hymnal-presenter-label ${verse && isRefrain(verse.label) ? "refrain" : ""}`.trim()}
             >
@@ -774,6 +947,34 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
                     ))}
                   </select>
                   <span className="hymnal-count">{browseHymns.length} hymns</span>
+                </div>
+
+                <div className="hymnal-jump-row">
+                  <label className="hymnal-jump-label" htmlFor="hymnal-jump-input">
+                    Go to
+                  </label>
+                  <input
+                    id="hymnal-jump-input"
+                    className="hymnal-jump-input"
+                    type="number"
+                    min={1}
+                    max={hymns.length}
+                    inputMode="numeric"
+                    placeholder="Hymn #"
+                    value={jumpNumber}
+                    onChange={(e) => setJumpNumber(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") jumpToHymn();
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="hymnal-jump-btn"
+                    onClick={jumpToHymn}
+                    disabled={!jumpNumber.trim()}
+                  >
+                    Go
+                  </button>
                 </div>
 
                 {recentHymns.length > 0 && (

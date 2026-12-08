@@ -228,6 +228,14 @@ export default function Home() {
     }
   }, []);
 
+  // Deep link: /?hymn=108 or /?hymn=108&present=1 opens the hymnal directly.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("hymn") || params.get("present")) {
+      setShowHymnal(true);
+    }
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -699,20 +707,23 @@ export default function Home() {
           <div className="header-actions">
             <div className="header-group">
               <button 
-                className="header-btn-simple"
+                className={`header-btn-simple ${showHistory ? "active" : ""}`.trim()}
                 onClick={() => setShowHistory(!showHistory)}
+                aria-expanded={showHistory}
               >
                 History
               </button>
               <button 
-                className="header-btn-simple"
+                className={`header-btn-simple ${showTemplateManager ? "active" : ""}`.trim()}
                 onClick={() => setShowTemplateManager(!showTemplateManager)}
+                aria-expanded={showTemplateManager}
               >
                 Templates
               </button>
               <button 
-                className="header-btn-simple"
+                className={`header-btn-simple ${showFavorites ? "active" : ""}`.trim()}
                 onClick={() => setShowFavorites(!showFavorites)}
+                aria-expanded={showFavorites}
               >
                 Favorites
               </button>
@@ -720,15 +731,17 @@ export default function Home() {
             <div className="header-divider"></div>
             <div className="header-group">
               <button 
-                className="header-btn-simple"
+                className={`header-btn-simple ${showBibleBrowser ? "active" : ""}`.trim()}
                 onClick={() => setShowBibleBrowser(!showBibleBrowser)}
+                aria-expanded={showBibleBrowser}
               >
                 Bible
               </button>
               <button
-                className="header-btn-simple"
+                className={`header-btn-simple ${showHymnal ? "active" : ""}`.trim()}
                 onClick={() => setShowHymnal(!showHymnal)}
                 title="Open SDA Hymnal"
+                aria-expanded={showHymnal}
               >
                 Hymnal
               </button>
@@ -736,6 +749,8 @@ export default function Home() {
                 className="dark-mode-toggle"
                 onClick={() => setDarkMode(!darkMode)}
                 title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+                aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+                aria-pressed={darkMode}
               >
                 {darkMode ? "☀️" : "🌙"}
               </button>
@@ -743,6 +758,7 @@ export default function Home() {
                 className="dark-mode-toggle"
                 onClick={() => setShowShortcuts(true)}
                 title="Keyboard shortcuts"
+                aria-label="Keyboard shortcuts"
               >
                 ⌨️
               </button>
