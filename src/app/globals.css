@@ -4107,3 +4107,1295 @@ header {
   border-color: var(--border);
   color: var(--primary);
 }
+
+/* ==========================================================================
+   BIBLE MODE SWITCH & BIBLE TIMELINE
+   ========================================================================== */
+.bible-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.bible-mode-switch {
+  display: inline-flex;
+  background: var(--cream);
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.bible-mode-btn {
+  background: transparent;
+  border: none;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-light);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.bible-mode-btn.active {
+  background: var(--primary);
+  color: #fffdf8;
+  box-shadow: 0 1px 4px rgba(22, 59, 43, 0.2);
+}
+
+:root.dark .bible-mode-switch {
+  background: var(--cream-dark);
+}
+
+:root.dark .bible-mode-btn.active {
+  background: #2f6b4f;
+  color: #fffdf8;
+}
+
+/* Timeline Components */
+.bible-timeline-container {
+  padding: 0.5rem 0 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.timeline-era-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  scrollbar-width: thin;
+}
+
+.timeline-era-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.timeline-era-pill:hover {
+  border-color: var(--gold);
+}
+
+.timeline-era-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fffdf8;
+}
+
+.era-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.timeline-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.timeline-search-box {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.timeline-search-box .search-icon {
+  position: absolute;
+  left: 12px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.timeline-search-input {
+  width: 100%;
+  padding: 0.65rem 2.2rem 0.65rem 2.2rem;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.timeline-search-input:focus {
+  border-color: var(--primary);
+}
+
+.clear-search-btn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.timeline-era-summary-card {
+  background: var(--cream);
+  border-left: 4px solid var(--primary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 0.85rem 1.25rem;
+}
+
+.summary-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.summary-title-row h4 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--primary);
+  margin: 0;
+}
+
+.era-period-badge {
+  font-family: monospace;
+  font-size: 0.78rem;
+  background: rgba(22, 59, 43, 0.08);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  color: var(--text-light);
+}
+
+.timeline-era-summary-card p {
+  font-size: 0.86rem;
+  color: var(--text-light);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.timeline-preview-card {
+  background: var(--white);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+.preview-title {
+  font-weight: 600;
+  color: var(--primary);
+  font-size: 0.95rem;
+}
+
+.preview-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.preview-text {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--text);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.preview-loading {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Timeline Stream */
+.timeline-stream {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.timeline-event-card {
+  display: flex;
+  gap: 1.25rem;
+  position: relative;
+}
+
+.timeline-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 20px;
+  flex-shrink: 0;
+}
+
+.timeline-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+  box-shadow: 0 0 0 2px rgba(22, 59, 43, 0.2);
+  margin-top: 6px;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.timeline-line {
+  position: absolute;
+  top: 20px;
+  bottom: -24px;
+  width: 2px;
+  background: var(--border);
+  z-index: 1;
+}
+
+.timeline-card-content {
+  flex: 1;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s ease;
+}
+
+.timeline-card-content:hover {
+  border-color: var(--gold);
+  box-shadow: var(--shadow-md);
+}
+
+.timeline-event-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.timeline-badge-era {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid;
+}
+
+.timeline-event-date {
+  font-family: monospace;
+  font-size: 0.78rem;
+  color: var(--text-light);
+  background: var(--cream);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+}
+
+.timeline-badge-category {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.timeline-event-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--text);
+  margin: 0 0 0.4rem 0;
+}
+
+.timeline-event-desc {
+  font-size: 0.9rem;
+  color: var(--text-light);
+  line-height: 1.5;
+  margin: 0 0 0.85rem 0;
+}
+
+.timeline-event-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.timeline-scripture-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--primary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.timeline-scripture-btn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fffdf8;
+}
+
+.timeline-empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   CHURCH OFFICE SUITE (Secretariat, Tithes, Sabbath School, Quarterly)
+   ========================================================================== */
+.church-office-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 36, 25, 0.65);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: fadeIn 0.2s ease;
+}
+
+.office-container {
+  width: 100%;
+  max-width: 1240px;
+  max-height: 92vh;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.office-header {
+  padding: 1.25rem 1.75rem;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.office-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.office-badge-icon {
+  font-size: 1.85rem;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.office-subheading {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold-text);
+  margin-bottom: 2px;
+}
+
+.office-title {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--primary);
+  margin: 0;
+}
+
+/* Office Tabs */
+.office-tabs {
+  display: flex;
+  background: var(--cream);
+  padding: 0 1.75rem;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.office-tab {
+  padding: 0.85rem 1.25rem;
+  background: transparent;
+  border: none;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-light);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.office-tab:hover {
+  color: var(--primary);
+}
+
+.office-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  background: var(--paper);
+}
+
+/* Office Panels */
+.office-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.75rem;
+  background: var(--paper);
+}
+
+.office-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Office Toolbar */
+.office-panel-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.office-search-wrap {
+  flex: 1;
+  min-width: 260px;
+}
+
+.office-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.office-input,
+.office-select {
+  padding: 0.6rem 0.9rem;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.office-input:focus,
+.office-select:focus {
+  border-color: var(--primary);
+}
+
+.office-input.search-input {
+  width: 100%;
+}
+
+.office-input.small {
+  padding: 0.45rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.office-primary-btn {
+  background: var(--primary);
+  color: #fffdf8;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 1.25rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.office-primary-btn:hover {
+  background: var(--primary-light);
+}
+
+.office-secondary-btn {
+  background: var(--cream);
+  color: var(--primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 1.1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.office-secondary-btn:hover {
+  background: var(--white);
+  border-color: var(--primary);
+}
+
+/* Tables */
+.office-table-wrapper {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.office-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.office-table th {
+  background: var(--cream);
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  color: var(--text-light);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.office-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.office-table tr:hover td {
+  background: rgba(22, 59, 43, 0.02);
+}
+
+.acms-code-badge {
+  font-family: monospace;
+  font-size: 0.82rem;
+  background: var(--cream);
+  padding: 0.2rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.member-name-cell strong {
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.contact-sub {
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.contact-sub.email {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.date-pill {
+  font-family: monospace;
+  font-size: 0.82rem;
+  color: var(--text-light);
+}
+
+.status-chip {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.status-active {
+  background: rgba(46, 125, 50, 0.12);
+  color: #2e7d32;
+  border: 1px solid rgba(46, 125, 50, 0.3);
+}
+
+.status-candidate {
+  background: rgba(176, 138, 46, 0.12);
+  color: var(--gold-text);
+  border: 1px solid rgba(176, 138, 46, 0.3);
+}
+
+.status-transferred {
+  background: rgba(138, 90, 43, 0.12);
+  color: var(--secondary);
+  border: 1px solid rgba(138, 90, 43, 0.3);
+}
+
+.unit-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.actions-cell {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.office-table-action-btn {
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.office-table-action-btn:hover {
+  background: var(--white);
+  border-color: var(--primary);
+}
+
+.office-table-action-btn.delete:hover {
+  border-color: #e74c3c;
+  background: #fdf2f2;
+}
+
+.office-empty-cell {
+  text-align: center;
+  padding: 2.5rem 1rem !important;
+  color: var(--text-muted);
+}
+
+/* Stewardship Styles */
+.stewardship-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+.stewardship-metric-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.stewardship-metric-card.gold {
+  border-left: 4px solid var(--gold);
+}
+
+.stewardship-metric-card.green {
+  border-left: 4px solid var(--primary);
+}
+
+.stewardship-metric-card.total {
+  background: linear-gradient(135deg, var(--white) 0%, var(--cream) 100%);
+  border-left: 4px solid var(--gold);
+}
+
+.metric-eyebrow {
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 0.35rem;
+}
+
+.metric-value {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 0.25rem;
+}
+
+.metric-desc {
+  font-size: 0.78rem;
+  color: var(--text-light);
+}
+
+.stewardship-form-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-inner-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--primary);
+  margin: 0 0 1rem 0;
+}
+
+.stewardship-form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+.form-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.form-cell label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-light);
+}
+
+.form-cell.submit-cell {
+  justify-content: flex-end;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.stewardship-history-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.history-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.history-header-row h4 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--primary);
+  margin: 0;
+}
+
+.history-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.small-input {
+  width: 200px;
+}
+
+.receipt-pill {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: var(--text-light);
+  background: var(--cream);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+}
+
+.amount-col {
+  font-family: monospace;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.method-tag {
+  font-size: 0.78rem;
+  padding: 0.15rem 0.45rem;
+  background: var(--cream);
+  border-radius: 4px;
+  color: var(--text-light);
+}
+
+/* Sabbath School Units */
+.ss-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--primary);
+  margin: 0 0 0.25rem 0;
+}
+
+.section-desc {
+  font-size: 0.88rem;
+  color: var(--text-light);
+  margin: 0;
+}
+
+.ss-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.saved-badge {
+  font-size: 0.82rem;
+  color: #2e7d32;
+  font-weight: 600;
+  background: rgba(46, 125, 50, 0.1);
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+}
+
+.ss-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+}
+
+.ss-class-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ss-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.ss-cat-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--gold-text);
+  letter-spacing: 0.05em;
+}
+
+.ss-class-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--primary);
+  margin: 0.2rem 0;
+}
+
+.ss-teacher {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.ss-age-pill {
+  font-family: monospace;
+  font-size: 0.72rem;
+  background: var(--cream);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  color: var(--text-light);
+  white-space: nowrap;
+}
+
+.ss-counters-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.counter-box {
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.counter-box.full-width {
+  grid-column: span 2;
+}
+
+.counter-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.counter-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.step-btn {
+  width: 26px;
+  height: 26px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.step-btn:hover {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.counter-value {
+  font-family: monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.study-rate {
+  font-size: 0.7rem;
+  color: var(--primary);
+  font-weight: 600;
+  text-align: right;
+}
+
+.ss-offering-field {
+  width: 100%;
+  font-family: monospace;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+/* Quarterly Report Styles */
+.quarterly-meta-bar {
+  display: flex;
+  gap: 1.25rem;
+  background: var(--white);
+  padding: 1.15rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.quarterly-meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+}
+
+.quarterly-meta-cell.flex-2 {
+  flex: 2;
+}
+
+.quarterly-meta-cell label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-light);
+}
+
+.quarterly-audit-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.quarterly-audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.quarterly-audit-table th {
+  background: var(--cream);
+  padding: 0.85rem 1.15rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-light);
+  border-bottom: 2px solid var(--border);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.quarterly-audit-table td {
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.audit-highlight-row td {
+  background: rgba(176, 138, 46, 0.06);
+}
+
+.group-heading-row td {
+  background: var(--cream);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--primary);
+  padding: 0.6rem 1.15rem;
+}
+
+.subtotal-row td {
+  background: rgba(22, 59, 43, 0.04);
+  font-weight: 600;
+}
+
+.audit-total-row td {
+  background: rgba(22, 59, 43, 0.08);
+  font-size: 0.95rem;
+}
+
+.table-num-input {
+  width: 90px;
+  text-align: right;
+  font-family: monospace;
+  font-weight: 600;
+}
+
+.net-membership-badge {
+  display: inline-block;
+  font-family: monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--primary);
+  padding: 0.25rem 0.85rem;
+  border-radius: 6px;
+}
+
+/* Modal Sub-form */
+.office-sub-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  padding: 20px;
+}
+
+.office-sub-modal {
+  width: 100%;
+  max-width: 580px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 1rem 1.5rem;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--primary);
+  margin: 0;
+}
+
+.modal-body-form {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.form-row label,
+.form-row-grid label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-light);
+}
+
+.form-row-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.modal-actions-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+/* Dark Mode Overrides for Church Office */
+:root.dark .church-office-modal {
+  background: rgba(0, 0, 0, 0.78);
+}
+
+:root.dark .office-container,
+:root.dark .office-sub-modal {
+  background: var(--paper);
+  border-color: var(--border);
+}
+
+:root.dark .office-header,
+:root.dark .modal-header,
+:root.dark .office-table-wrapper,
+:root.dark .stewardship-metric-card,
+:root.dark .stewardship-form-card,
+:root.dark .ss-class-card,
+:root.dark .quarterly-meta-bar,
+:root.dark .quarterly-audit-card,
+:root.dark .timeline-card-content,
+:root.dark .timeline-preview-card {
+  background: var(--white);
+  border-color: var(--border);
+}
+
+:root.dark .office-tabs {
+  background: var(--cream-dark);
+}
+
+:root.dark .office-tab.active {
+  background: var(--paper);
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+:root.dark .office-table th,
+:root.dark .quarterly-audit-table th,
+:root.dark .group-heading-row td {
+  background: var(--cream-dark);
+  color: var(--text-light);
+  border-color: var(--border);
+}
+
+:root.dark .counter-box {
+  background: var(--cream-dark);
+  border-color: var(--border);
+}
+
+:root.dark .step-btn {
+  background: var(--white);
+  border-color: var(--border);
+}
+
+:root.dark .office-input,
+:root.dark .office-select {
+  background: var(--paper);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+:root.dark .office-secondary-btn {
+  background: var(--cream-dark);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+:root.dark .office-primary-btn {
+  background: #2f6b4f;
+  color: #fffdf8;
+}
+
+:root.dark .office-primary-btn:hover {
+  background: #3b8663;
+}
+
+/* Responsiveness for Office & Timeline */
+@media (max-width: 992px) {
+  .stewardship-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .ss-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .stewardship-form-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .church-office-modal {
+    padding: 8px;
+  }
+  .office-container {
+    max-height: 98vh;
+    border-radius: var(--radius-sm);
+  }
+  .office-content {
+    padding: 1rem;
+  }
+  .stewardship-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+  .ss-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .stewardship-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .form-row-grid {
+    grid-template-columns: 1fr;
+  }
+  .quarterly-meta-bar {
+    flex-direction: column;
+  }
+}

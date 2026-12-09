@@ -7,6 +7,7 @@ import { pdf } from "@react-pdf/renderer";
 import { PDFDocument } from "./components/PDFDocument";
 import BibleBrowser from "./components/BibleBrowser";
 import HymnalBrowser from "./components/HymnalBrowser";
+import ChurchOffice from "./components/ChurchOffice";
 
 interface Heading {
   id: string;
@@ -51,6 +52,7 @@ export default function Home() {
   const [activeHeading, setActiveHeading] = useState("");
   const [showBibleBrowser, setShowBibleBrowser] = useState(false);
   const [showHymnal, setShowHymnal] = useState(false);
+  const [showChurchOffice, setShowChurchOffice] = useState(false);
   const [clickedScripture, setClickedScripture] = useState<{ reference: string; text: string } | null>(null);
   const [hasDraft, setHasDraft] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -251,6 +253,10 @@ export default function Home() {
       if (e.key === "Escape") {
         if (clickedScripture) {
           setClickedScripture(null);
+        } else if (showChurchOffice) {
+          setShowChurchOffice(false);
+        } else if (showHymnal) {
+          setShowHymnal(false);
         } else if (showBibleBrowser) {
           setShowBibleBrowser(false);
         } else if (showHistory) {
@@ -745,6 +751,14 @@ export default function Home() {
               >
                 Hymnal
               </button>
+              <button
+                className={`header-btn-simple ${showChurchOffice ? "active" : ""}`.trim()}
+                onClick={() => setShowChurchOffice(!showChurchOffice)}
+                title="Open Church Office"
+                aria-expanded={showChurchOffice}
+              >
+                🏛️ Church Office
+              </button>
               <button 
                 className="dark-mode-toggle"
                 onClick={() => setDarkMode(!darkMode)}
@@ -776,6 +790,10 @@ export default function Home() {
 
       {showHymnal && (
         <HymnalBrowser onClose={() => setShowHymnal(false)} />
+      )}
+
+      {showChurchOffice && (
+        <ChurchOffice onClose={() => setShowChurchOffice(false)} />
       )}
 
       {showHistory && (
@@ -1123,6 +1141,14 @@ export default function Home() {
                 <span className="rail-link-text">
                   <strong>Bible browser</strong>
                   <small>Read and search Scripture</small>
+                </span>
+                <span className="rail-link-arrow">→</span>
+              </button>
+              <button type="button" className="rail-link" onClick={() => setShowChurchOffice(true)}>
+                <span className="rail-link-icon">🏛️</span>
+                <span className="rail-link-text">
+                  <strong>Church Office</strong>
+                  <small>Members, tithes, SS & reports</small>
                 </span>
                 <span className="rail-link-arrow">→</span>
               </button>

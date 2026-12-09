@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 interface HymnVerse {
   label: string;
   text: string;
+  type?: "verse" | "chorus" | "refrain";
+  number?: number;
 }
 
 interface Hymn {
@@ -13,6 +15,9 @@ interface Hymn {
   title: string;
   section: string;
   subsection?: string;
+  author?: string;
+  category?: string;
+  key?: string;
   verses: HymnVerse[];
 }
 
@@ -262,6 +267,41 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     },
     [hymns, selectHymnNumber, selected]
   );
+
+  const exportToVpc = (hymnToExport: Hymn) => {
+    const vpcData = {
+      Title: hymnToExport.title,
+      Number: hymnToExport.number.toString(),
+      Author: hymnToExport.author || "",
+      Topic: hymnToExport.category || hymnToExport.section || "",
+      Key: hymnToExport.key || "",
+      Text: hymnToExport.verses.map((v) => v.text).join("\n\n"),
+      Slides: hymnToExport.verses.map((v, i) => {
+        let label = v.label;
+        if (!label) {
+          label = v.type === "verse" ? `Verse ${v.number ?? i + 1}` : v.type === "chorus" ? "Chorus" : `Verse ${i + 1}`;
+        }
+        return {
+          SlideNumber: i + 1,
+          Label: label,
+          Content: v.text,
+        };
+      }),
+    };
+
+    const jsonBlob = new Blob([JSON.stringify(vpcData, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(jsonBlob);
+    const a = document.createElement("a");
+    const sanitizedTitle = hymnToExport.title.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    a.href = url;
+    a.download = `hymn_${hymnToExport.number}_${sanitizedTitle}.vpc`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
   const toggleFullscreen = async () => {
     try {
@@ -610,6 +650,15 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
             title="Present this hymn full screen"
           >
             Present
+          </button>
+          <button
+            type="button"
+            className="hymnal-action-btn action-btn"
+            onClick={() => exportToVpc(hymn)}
+            title="Export hymn to VPC file format"
+            aria-label="Export to VPC"
+          >
+            📥 Export to VPC
           </button>
           <div className="hymnal-font-controls" role="group" aria-label="Lyrics font size">
             <button

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import BibleTimeline from "./BibleTimeline";
 
 interface BibleVerse {
   reference: string;
@@ -98,6 +99,7 @@ const popularVerses = [
 ];
 
 export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserProps) {
+  const [topMode, setTopMode] = useState<"reader" | "timeline">("reader");
   const [activeTab, setActiveTab] = useState<"browse" | "search" | "popular" | "favorites" | "recent">("browse");
   const [selectedBook, setSelectedBook] = useState("");
   const [selectedChapter, setSelectedChapter] = useState("");
@@ -112,13 +114,13 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
   useEffect(() => {
     const saved = localStorage.getItem("bible-favorites");
     if (saved) setFavorites(JSON.parse(saved));
-    
+
     const savedRecent = localStorage.getItem("bible-recent");
     if (savedRecent) setRecentVerses(JSON.parse(savedRecent));
   }, []);
 
   const saveFavorite = (reference: string) => {
-    const newFavs = favorites.includes(reference) 
+    const newFavs = favorites.includes(reference)
       ? favorites.filter(f => f !== reference)
       : [...favorites, reference];
     setFavorites(newFavs);
@@ -134,7 +136,7 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
   const fetchVerse = async (book: string, chapter: string, verse?: string) => {
     setLoading(true);
     try {
-      const url = verse 
+      const url = verse
         ? `/api/bible?action=verse&book=${encodeURIComponent(book)}&chapter=${chapter}&verse=${verse}`
         : `/api/bible?action=verse&book=${encodeURIComponent(book)}&chapter=${chapter}`;
       const res = await fetch(url);
@@ -182,57 +184,104 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
     fetchVerse(selectedBook, chapter);
   };
 
+  const handleTimelineScriptureSelect = (ref: string) => {
+    // Attempt to extract book, chapter, verse to switch to reader tab
+    const primaryRef = ref.split(",")[0].trim().split("-")[0].trim();
+    const match = primaryRef.match(/^(\d?\s?[A-Za-z]+)\s+(\d+)(?::(\d+))?/);
+    if (match) {
+      const bookName = match[1].trim();
+      const chapter = match[2];
+      const verse = match[3] || "1";
+      // Find matching canonical book name case-insensitively
+      const canonicalBook = books.find((b) => b.name.toLowerCase() === bookName.toLowerCase());
+      if (canonicalBook) {
+        setSelectedBook(canonicalBook.name);
+        setSelectedChapter(chapter);
+        setSelectedVerse(verse);
+        fetchVerse(canonicalBook.name, chapter, verse);
+        setTopMode("reader");
+        setActiveTab("browse");
+      }
+    }
+  };
+
   const selectedBookData = books.find(b => b.name === selectedBook);
   const chapterNumbers = selectedBookData ? Array.from({ length: selectedBookData.chapters }, (_, i) => i + 1) : [];
 
   return (
     <div className="bible-browser">
       <div className="bible-browser-header">
-        <h3>📖 Bible</h3>
+        <div className="bible-header-left">
+          <h3>📖 Bible</h3>
+          <div className="bible-mode-switch" role="group" aria-label="Bible navigation mode">
+            <button
+              type="button"
+              className={`bible-mode-btn ${topMode === "reader" ? "active" : ""}`}
+              onClick={() => setTopMode("reader")}
+              aria-pressed={topMode === "reader"}
+            >
+              📖 Scripture Reader
+            </button>
+            <button
+              type="button"
+              className={`bible-mode-btn ${topMode === "timeline" ? "active" : ""}`}
+              onClick={() => setTopMode("timeline")}
+              aria-pressed={topMode === "timeline"}
+            >
+              ⏳ Bible Timeline
+            </button>
+          </div>
+        </div>
         <button className="clear-btn" onClick={onClose}>✕</button>
       </div>
 
-      {/* Tabs */}
-      <div className="bible-tabs">
-        <button 
-          className={`bible-tab ${activeTab === 'browse' ? 'active' : ''}`}
-          onClick={() => setActiveTab('browse')}
-        >
-          📑 Browse
-        </button>
-        <button 
-          className={`bible-tab ${activeTab === 'search' ? 'active' : ''}`}
-          onClick={() => setActiveTab('search')}
-        >
-          🔍 Search
-        </button>
-        <button 
-          className={`bible-tab ${activeTab === 'popular' ? 'active' : ''}`}
-          onClick={() => setActiveTab('popular')}
-        >
-          ⭐ Popular
-        </button>
-        <button 
-          className={`bible-tab ${activeTab === 'favorites' ? 'active' : ''}`}
-          onClick={() => setActiveTab('favorites')}
-        >
-          ♥ Favorites
-        </button>
-        <button 
-          className={`bible-tab ${activeTab === 'recent' ? 'active' : ''}`}
-          onClick={() => setActiveTab('recent')}
-        >
-          🕐 Recent
-        </button>
-      </div>
+      {topMode === "timeline" ? (
+        <div className="bible-content">
+          <BibleTimeline onSelectScripture={handleTimelineScriptureSelect} />
+        </div>
+      ) : (
+        <>
+          {/* Tabs */}
+          <div className="bible-tabs">
+            <button
+              className={`bible-tab ${activeTab === 'browse' ? 'active' : ''}`}
+              onClick={() => setActiveTab('browse')}
+            >
+              📑 Browse
+            </button>
+            <button
+              className={`bible-tab ${activeTab === 'search' ? 'active' : ''}`}
+              onClick={() => setActiveTab('search')}
+            >
+              🔍 Search
+            </button>
+            <button
+              className={`bible-tab ${activeTab === 'popular' ? 'active' : ''}`}
+              onClick={() => setActiveTab('popular')}
+            >
+              ⭐ Popular
+            </button>
+            <button
+              className={`bible-tab ${activeTab === 'favorites' ? 'active' : ''}`}
+              onClick={() => setActiveTab('favorites')}
+            >
+              ♥ Favorites
+            </button>
+            <button
+              className={`bible-tab ${activeTab === 'recent' ? 'active' : ''}`}
+              onClick={() => setActiveTab('recent')}
+            >
+              🕐 Recent
+            </button>
+          </div>
 
-      <div className="bible-content">
+          <div className="bible-content">
         {/* Browse Tab */}
         {activeTab === 'browse' && (
           <div className="bible-browse">
             <div className="bible-selector">
-              <select 
-                value={selectedBook} 
+              <select
+                value={selectedBook}
                 onChange={(e) => handleBookSelect(e.target.value)}
                 className="bible-select"
               >
@@ -243,8 +292,8 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
               </select>
 
               {selectedBook && (
-                <select 
-                  value={selectedChapter} 
+                <select
+                  value={selectedChapter}
                   onChange={(e) => handleChapterSelect(e.target.value)}
                   className="bible-select"
                 >
@@ -258,9 +307,9 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
               {selectedBook && selectedChapter && (
                 <div className="verse-quick-nav">
                   <span className="verse-nav-label">Quick Verse:</span>
-                  <input 
-                    type="number" 
-                    min="1" 
+                  <input
+                    type="number"
+                    min="1"
                     max={selectedBookData?.chapters}
                     placeholder="#"
                     value={selectedVerse}
@@ -272,7 +321,7 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
                     }}
                     className="verse-input"
                   />
-                  <button 
+                  <button
                     className="verse-go-btn"
                     onClick={() => selectedVerse && fetchVerse(selectedBook, selectedChapter, selectedVerse)}
                     disabled={!selectedVerse}
@@ -292,7 +341,7 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
                   <>
                     <div className="verse-header">
                       <span className="verse-ref">{currentVerse.reference}</span>
-                      <button 
+                      <button
                         className={`favorite-btn ${favorites.includes(currentVerse.reference) ? 'active' : ''}`}
                         onClick={() => saveFavorite(currentVerse.reference)}
                       >
@@ -312,8 +361,8 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
                 <h4>Recent</h4>
                 <div className="recent-list">
                   {recentVerses.slice(0, 5).map((verse, i) => (
-                    <button 
-                      key={i} 
+                    <button
+                      key={i}
                       className="recent-item"
                       onClick={() => {
                         const [book, rest] = verse.reference.split(' ');
@@ -344,14 +393,14 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
               />
               <button onClick={handleSearch} className="search-btn">Search</button>
             </div>
-            
+
             {loading ? (
               <div className="verse-loading">Searching...</div>
             ) : searchResults.length > 0 ? (
               <div className="search-results">
                 {searchResults.map((result, i) => (
-                  <button 
-                    key={i} 
+                  <button
+                    key={i}
                     className="search-result-item"
                     onClick={() => {
                       const [book, rest] = result.reference.split(' ');
@@ -376,8 +425,8 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
             <h4>Popular Verses</h4>
             <div className="popular-grid">
               {popularVerses.map((item, i) => (
-                <button 
-                  key={i} 
+                <button
+                  key={i}
                   className="popular-item"
                   onClick={() => loadPopularVerse(item)}
                 >
@@ -395,8 +444,8 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
             {favorites.length > 0 ? (
               <div className="favorites-list">
                 {favorites.map((ref, i) => (
-                  <button 
-                    key={i} 
+                  <button
+                    key={i}
                     className="favorite-item"
                     onClick={() => {
                       const [book, rest] = ref.split(' ');
@@ -405,7 +454,7 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
                     }}
                   >
                     <span className="fav-ref">{ref}</span>
-                    <button 
+                    <button
                       className="remove-fav"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -430,8 +479,8 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
             {recentVerses.length > 0 ? (
               <div className="recent-list-full">
                 {recentVerses.map((verse, i) => (
-                  <button 
-                    key={i} 
+                  <button
+                    key={i}
                     className="recent-item-full"
                     onClick={() => {
                       const [book, rest] = verse.reference.split(' ');
@@ -450,6 +499,8 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
           </div>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }
