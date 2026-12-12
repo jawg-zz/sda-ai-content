@@ -83,7 +83,7 @@ Presenter remote: open a hymn → Present → tap **📱 Remote (CODE)** to copy
 
 The app is installable and works offline after the first online visit (production builds only — the service worker is not registered in `next dev`).
 
-**Install:** open the deployed site in Chrome/Edge/Safari → browser menu → "Install app" / "Add to Home Screen". The manifest (`src/app/manifest.ts`, served at `/manifest.webmanifest`) uses the liturgical theme (forest `#163b2b`, cream `#f7f2e7`, gold `#b08a2e`) with generated icons in `public/icons/`.
+**Install:** open the deployed site in Chrome/Edge/Safari → browser menu → "Install app" / "Add to Home Screen". The manifest (`src/app/manifest.ts`, served at `/manifest.webmanifest`) uses the modern slate + amber theme (deep slate `#1e293b`, cool gray `#f1f5f9`, amber `#d97706`) with generated icons in `public/icons/`.
 
 **What works offline** (hand-rolled service worker served at `/sw.js` by `src/app/sw.js/route.ts`, no PWA dependencies):
 

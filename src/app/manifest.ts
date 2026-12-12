@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 // Web app manifest (served at /manifest.webmanifest and linked from layout
 // metadata). Colors match the warm liturgical theme in globals.css:
-// forest green --primary #163b2b, cream --cream #f7f2e7, gold --gold #b08a2e.
+// deep slate --primary #1e293b, slate-100 --cream #f1f5f9, amber --gold #d97706.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SDA Church Hub",
@@ -13,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#f7f2e7",
-    theme_color: "#163b2b",
+    background_color: "#f8fafc",
+    theme_color: "#1e293b",
     lang: "en",
     categories: ["productivity", "utilities"],
     icons: [

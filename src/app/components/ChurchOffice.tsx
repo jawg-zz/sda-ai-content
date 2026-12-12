@@ -392,7 +392,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
               visible in the client bundle by design; REMOVE before real use.
               Admin is intentionally omitted (no demo-safe admin password). */}
           {authChecked && (
-          <section aria-label="Demo accounts" style={{ maxWidth: 420, margin: "0 auto 24px", border: "2px dashed #b08a2e", borderRadius: 12, padding: 14, display: "grid", gap: 10, background: "#fdf6e3" }}>
+          <section aria-label="Demo accounts" style={{ maxWidth: 420, margin: "0 auto 24px", border: "2px dashed #d97706", borderRadius: 12, padding: 14, display: "grid", gap: 10, background: "#fffbeb" }}>
             <div style={{ fontWeight: 700 }}>🧪 Demo accounts</div>
             <p style={{ margin: 0, fontSize: 13 }}>Demo accounts for trying each role — remove before real use.</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

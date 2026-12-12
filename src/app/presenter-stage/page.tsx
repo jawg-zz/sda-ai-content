@@ -125,14 +125,14 @@ export default function PresenterStage() {
       )}
 
       {alertActive && state?.alert && (
-        <div role="status" style={{ background: "#163b2b", border: "2px solid #b08a2e", borderRadius: 14, padding: "12px 16px", fontSize: "clamp(18px,3.4vw,30px)", fontWeight: 700 }}>
+        <div role="status" style={{ background: "#1e293b", border: "2px solid #d97706", borderRadius: 14, padding: "12px 16px", fontSize: "clamp(18px,3.4vw,30px)", fontWeight: 700 }}>
           📢 {state.alert.text}
         </div>
       )}
 
       {countdownActive && state?.countdown && (
         <div style={{ ...panel, textAlign: "center" }} aria-label={`Countdown ${fmtCountdown(countdownMs)}`}>
-          <div style={{ fontSize: "clamp(14px,2.4vw,22px)", letterSpacing: "0.1em", textTransform: "uppercase", color: "#e6cf8e", fontWeight: 700 }}>
+          <div style={{ fontSize: "clamp(14px,2.4vw,22px)", letterSpacing: "0.1em", textTransform: "uppercase", color: "#fcd34d", fontWeight: 700 }}>
             ⏳ {state.countdown.label || "Countdown"}
           </div>
           <div style={{ fontSize: "clamp(48px,12vw,120px)", fontWeight: 800, lineHeight: 1.05, fontVariantNumeric: "tabular-nums" }}>{fmtCountdown(countdownMs)}</div>

@@ -22,9 +22,9 @@ function itemLabel(item: PresenterQueue["items"][number] | undefined): string {
 
 const bigBtn: React.CSSProperties = {
   minHeight: 64, fontSize: 20, borderRadius: 14, border: "1px solid #999",
-  background: "#1f3a93", color: "#fff", fontWeight: 700, cursor: "pointer",
+  background: "#1e293b", color: "#f8fafc", fontWeight: 700, cursor: "pointer",
 };
-const smallBtn: React.CSSProperties = { ...bigBtn, minHeight: 52, fontSize: 16, background: "#444" };
+const smallBtn: React.CSSProperties = { ...bigBtn, minHeight: 52, fontSize: 16, background: "#475569" };
 
 export default function PresenterRemote() {
   const [room, setRoom] = useState("");
@@ -150,7 +150,7 @@ export default function PresenterRemote() {
       </section>
 
       {state?.queue && (
-        <section aria-label="Service order queue" style={{ border: "2px solid #163b2b", borderRadius: 14, padding: 14, display: "grid", gap: 8 }}>
+        <section aria-label="Service order queue" style={{ border: "2px solid #1e293b", borderRadius: 14, padding: 14, display: "grid", gap: 8 }}>
           <div style={{ fontWeight: 700, fontSize: 17 }}>📋 {state.queue.orderTitle}</div>
           <div>Item {state.queue.index + 1} of {state.queue.items.length}</div>
           <div><span style={{ opacity: 0.75 }}>Now:</span> <strong>{itemLabel(state.queue.items[state.queue.index])}</strong></div>

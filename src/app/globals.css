@@ -1,51 +1,51 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  --primary: #163b2b;
-  --primary-light: #2f6b4f;
-  --primary-dark: #0c2419;
-  --secondary: #8a5a2b;
-  --gold: #b08a2e;
-  --gold-light: #e6cf8e;
-  --gold-text: #7a5c12;
-  --cream: #f7f2e7;
-  --cream-dark: #eee5d4;
-  --paper: #fffdf8;
-  --text: #1d211b;
-  --text-light: #555c50;
-  --text-lighter: #666c60;
-  --text-muted: #8a9083;
-  --white: #fffdf8;
-  --border: #e1d8c6;
-  --border-light: #efe8da;
-  --shadow-sm: 0 1px 2px rgba(22,59,43,0.05), 0 1px 1px rgba(22,59,43,0.03);
-  --shadow-md: 0 12px 32px rgba(22,59,43,0.08), 0 2px 6px rgba(22,59,43,0.04);
-  --shadow-lg: 0 24px 60px rgba(22,59,43,0.12), 0 6px 16px rgba(22,59,43,0.06);
-  --radius: 16px;
+  --primary: #1e293b;
+  --primary-light: #334155;
+  --primary-dark: #0f172a;
+  --secondary: #b45309;
+  --gold: #d97706;
+  --gold-light: #fcd34d;
+  --gold-text: #92400e;
+  --cream: #f1f5f9;
+  --cream-dark: #e2e8f0;
+  --paper: #ffffff;
+  --text: #0f172a;
+  --text-light: #475569;
+  --text-lighter: #64748b;
+  --text-muted: #94a3b8;
+  --white: #ffffff;
+  --border: #e2e8f0;
+  --border-light: #f1f5f9;
+  --shadow-sm: 0 1px 2px rgba(15,23,42,0.06), 0 1px 1px rgba(15,23,42,0.04);
+  --shadow-md: 0 12px 32px rgba(15,23,42,0.10), 0 2px 6px rgba(15,23,42,0.05);
+  --shadow-lg: 0 24px 60px rgba(15,23,42,0.16), 0 6px 16px rgba(15,23,42,0.08);
+  --radius: 14px;
   --radius-sm: 10px;
-  --radius-lg: 24px;
-  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-body: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --radius-lg: 20px;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 :root.dark {
-  --primary: #86b494;
-  --primary-light: #a3c9ad;
-  --primary-dark: #0b1a12;
-  --secondary: #c58a52;
-  --gold: #d9b45a;
-  --gold-light: #ecd59b;
-  --gold-text: #e6cf8e;
-  --cream: #0d1511;
-  --cream-dark: #121c16;
-  --paper: #141e18;
-  --text: #e9e3d5;
-  --text-light: #b6b9aa;
-  --text-lighter: #8e9587;
-  --text-muted: #6f786b;
-  --white: #18231c;
-  --border: #2a382f;
-  --border-light: #223028;
+  --primary: #cbd5e1;
+  --primary-light: #e2e8f0;
+  --primary-dark: #020617;
+  --secondary: #fbbf24;
+  --gold: #f59e0b;
+  --gold-light: #fcd34d;
+  --gold-text: #fde68a;
+  --cream: #0f172a;
+  --cream-dark: #1e293b;
+  --paper: #0f172a;
+  --text: #e2e8f0;
+  --text-light: #94a3b8;
+  --text-lighter: #8fa0b5;
+  --text-muted: #64748b;
+  --white: #1e293b;
+  --border: #334155;
+  --border-light: #1e293b;
   --shadow-sm: 0 2px 8px rgba(0,0,0,0.28);
   --shadow-md: 0 12px 32px rgba(0,0,0,0.35);
   --shadow-lg: 0 24px 60px rgba(0,0,0,0.45);
@@ -76,12 +76,12 @@
 
 /* Dark Mode Header */
 :root.dark header {
-  background: linear-gradient(135deg, #1a3a0f 0%, #0f2208 50%, #2a5016 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #111827 50%, #1e293b 100%);
 }
 
 /* Dark Mode Body */
 :root.dark body {
-  background: linear-gradient(180deg, #1a1a1a 0%, #0d0d0d 100%);
+  background: linear-gradient(180deg, #0b1220 0%, #020617 100%);
   color: var(--text);
 }
 
@@ -261,7 +261,7 @@ html {
 }
 
 body {
-  font-family: 'Source Sans 3', sans-serif;
+  font-family: var(--font-body);
   background: linear-gradient(180deg, var(--cream) 0%, var(--cream-dark) 100%);
   color: var(--text);
   min-height: 100vh;
@@ -269,7 +269,7 @@ body {
 }
 
 h1, h2, h3, h4 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
 }
 
 /* Reading Progress Bar */
@@ -847,7 +847,7 @@ header {
 /* React Markdown Styles */
 .output-body h1,
 .output-body h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   color: var(--primary);
   margin: 2rem 0 1rem;
   padding-bottom: 0.5rem;
@@ -864,7 +864,7 @@ header {
 }
 
 .output-body h3 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.25rem;
   color: var(--primary-dark);
   margin: 1.75rem 0 0.75rem;
@@ -1387,7 +1387,7 @@ footer {
 }
 
 .scripture-modal h3 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   color: var(--primary);
   margin-bottom: 0.5rem;
   font-size: 1.3rem;
@@ -1695,7 +1695,7 @@ footer {
 }
 
 .verse-ref {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 600;
   color: var(--primary);
@@ -2351,7 +2351,7 @@ footer {
 }
 
 .hymnal-number {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 700;
   line-height: 1;
@@ -2360,7 +2360,7 @@ footer {
 
 .hymnal-title {
   margin: 0.25rem 0 0;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.4rem;
   line-height: 1.25;
   color: var(--primary);
@@ -2616,7 +2616,7 @@ footer {
   flex: none;
   min-width: 2.2rem;
   text-align: right;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--gold-text);
@@ -2875,7 +2875,7 @@ footer {
 }
 
 .hymnal-presenter-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 600;
   color: var(--text);
@@ -2964,9 +2964,9 @@ footer {
   bottom: 0;
   z-index: 6;
   overflow: hidden;
-  background: rgba(12, 36, 25, 0.92);
-  border-top: 2px solid var(--gold, #b08a2e);
-  color: #f7f2e7;
+  background: rgba(15, 23, 42, 0.92);
+  border-top: 2px solid var(--gold, #d97706);
+  color: #f8fafc;
   padding: 0.45rem 0;
   font-size: clamp(0.9rem, 1.6vw, 1.35rem);
   font-weight: 600;
@@ -2994,8 +2994,8 @@ footer {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: #0c2419;
-  color: #f7f2e7;
+  background: #0f172a;
+  color: #f8fafc;
   text-align: center;
   padding: 1rem;
 }
@@ -3035,7 +3035,7 @@ footer {
 
 .hymnal-presenter-text {
   white-space: pre-line;
-  font-family: 'Source Sans 3', sans-serif;
+  font-family: var(--font-body);
   font-weight: 500;
   line-height: 1.4;
   color: var(--text);
@@ -3233,8 +3233,8 @@ body {
   font-family: var(--font-body);
   color: var(--text);
   background:
-    radial-gradient(1100px 540px at 88% -10%, rgba(176, 138, 46, 0.10), transparent 60%),
-    radial-gradient(900px 520px at -5% 5%, rgba(47, 107, 79, 0.10), transparent 55%),
+    radial-gradient(1100px 540px at 88% -10%, rgba(217, 119, 6, 0.10), transparent 60%),
+    radial-gradient(900px 520px at -5% 5%, rgba(30, 41, 59, 0.07), transparent 55%),
     var(--cream);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -3261,10 +3261,10 @@ p { color: var(--text-light); }
 /* ---------- App bar ---------- */
 
 header {
-  background: linear-gradient(128deg, #0e2a1e 0%, #163b2b 52%, #0b2419 100%);
-  border-bottom: 1px solid rgba(230, 207, 142, 0.32);
+  background: linear-gradient(128deg, #111827 0%, #1e293b 52%, #0b1220 100%);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
   padding: 0.85rem 0;
-  box-shadow: 0 8px 24px rgba(12, 36, 25, 0.16);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
 }
 
 .header-content {
@@ -3280,8 +3280,8 @@ header {
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: rgba(255, 253, 248, 0.08);
-  border: 1px solid rgba(230, 207, 142, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.45);
   display: grid;
   place-items: center;
   font-size: 1.55rem;
@@ -3291,7 +3291,7 @@ header {
 .logo h1 {
   font-family: var(--font-display);
   font-size: 1.3rem;
-  color: #fffdf8;
+  color: #f8fafc;
   margin: 0;
   line-height: 1.1;
 }
@@ -3301,7 +3301,7 @@ header {
   font-size: 0.62rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(230, 207, 142, 0.85);
+  color: rgba(252, 211, 77, 0.92);
   margin-top: 0.2rem;
 }
 
@@ -3315,18 +3315,18 @@ header {
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: rgba(255, 253, 248, 0.72);
+  color: rgba(248, 250, 252, 0.72);
 }
 
 .header-btn-simple:hover {
   background: rgba(255, 255, 255, 0.09);
-  color: #fffdf8;
+  color: #f8fafc;
 }
 
 .header-btn-simple.active {
-  background: rgba(230, 207, 142, 0.16);
-  color: #fffdf8;
-  box-shadow: inset 0 0 0 1px rgba(230, 207, 142, 0.38);
+  background: rgba(245, 158, 11, 0.18);
+  color: #f8fafc;
+  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45);
 }
 
 .dark-mode-toggle {
@@ -3334,7 +3334,7 @@ header {
   height: 34px;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #fffdf8;
+  color: #f8fafc;
   font-size: 0.95rem;
 }
 
@@ -3492,7 +3492,7 @@ header {
 .type-btn.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fffdf8;
+  color: #f8fafc;
   box-shadow: 0 8px 18px rgba(22, 59, 43, 0.16);
 }
 
@@ -3561,7 +3561,7 @@ header {
   height: 52px;
   border-radius: 12px;
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
-  color: #fffdf8;
+  color: #f8fafc;
   font-family: var(--font-body);
   font-size: 0.95rem;
   font-weight: 600;
@@ -3846,7 +3846,7 @@ header {
 
 .bible-tab.active {
   background: var(--primary);
-  color: #fffdf8;
+  color: #f8fafc;
 }
 
 .bible-content {
@@ -3910,19 +3910,19 @@ header {
 }
 
 :root.dark .type-btn.active {
-  background: #2f6b4f;
-  border-color: #2f6b4f;
-  color: #fffdf8;
+  background: #334155;
+  border-color: #334155;
+  color: #f8fafc;
 }
 
 :root.dark .generate-btn {
-  background: linear-gradient(135deg, #2f6b4f 0%, #163b2b 100%);
-  color: #fffdf8;
+  background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+  color: #f8fafc;
 }
 
 :root.dark .bible-tab.active,
 :root.dark .hymnal-list-item.active {
-  background: #2f6b4f;
+  background: #334155;
 }
 
 :root.dark .hymnal-detail {
@@ -4103,7 +4103,7 @@ header {
   padding: 0.45rem 0.9rem;
   border-radius: 999px;
   background: var(--primary);
-  color: #fffdf8;
+  color: #f8fafc;
   border: none;
   font-size: 0.78rem;
   font-weight: 600;
@@ -4201,7 +4201,7 @@ header {
 
 .bible-mode-btn.active {
   background: var(--primary);
-  color: #fffdf8;
+  color: #f8fafc;
   box-shadow: 0 1px 4px rgba(22, 59, 43, 0.2);
 }
 
@@ -4210,8 +4210,8 @@ header {
 }
 
 :root.dark .bible-mode-btn.active {
-  background: #2f6b4f;
-  color: #fffdf8;
+  background: #334155;
+  color: #f8fafc;
 }
 
 /* Timeline Components */
@@ -4254,7 +4254,7 @@ header {
 .timeline-era-pill.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fffdf8;
+  color: #f8fafc;
 }
 
 .era-pill-dot {
@@ -4518,7 +4518,7 @@ header {
 .timeline-scripture-btn:hover {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fffdf8;
+  color: #f8fafc;
 }
 
 .timeline-empty {
@@ -4694,7 +4694,7 @@ header {
 
 .office-primary-btn {
   background: var(--primary);
-  color: #fffdf8;
+  color: #f8fafc;
   border: none;
   border-radius: var(--radius-sm);
   padding: 0.6rem 1.25rem;
@@ -5412,8 +5412,8 @@ header {
 }
 
 :root.dark .office-primary-btn {
-  background: #2f6b4f;
-  color: #fffdf8;
+  background: #334155;
+  color: #f8fafc;
 }
 
 :root.dark .office-primary-btn:hover {
@@ -5521,4 +5521,22 @@ a.hub-card {
 
 .hub-votd {
   margin-top: 1.25rem;
+}
+
+/* ---------- Modern polish (Phase 9 rebrand) ---------- */
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.hub-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presenter-ticker-track { animation: none; }
+  .hub-card { transition: none; }
 }
