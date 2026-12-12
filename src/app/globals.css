@@ -13,8 +13,8 @@
   --paper: #ffffff;
   --text: #0f172a;
   --text-light: #475569;
-  --text-lighter: #64748b;
-  --text-muted: #94a3b8;
+  --text-lighter: #5c6e87;
+  --text-muted: #66788f;
   --white: #ffffff;
   --border: #e2e8f0;
   --border-light: #f1f5f9;
@@ -41,8 +41,8 @@
   --paper: #0f172a;
   --text: #e2e8f0;
   --text-light: #94a3b8;
-  --text-lighter: #8fa0b5;
-  --text-muted: #64748b;
+  --text-lighter: #aebfd2;
+  --text-muted: #93a5bc;
   --white: #1e293b;
   --border: #334155;
   --border-light: #1e293b;
@@ -5539,4 +5539,86 @@ a:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .presenter-ticker-track { animation: none; }
   .hub-card { transition: none; }
+}
+
+/* ---------- UX polish pass (fec-ui-design checklist, Phase 9.1) ---------- */
+/* Touch targets: primary header/office controls >= 44px (checklist serious). */
+.header-btn-simple {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+button[disabled] {
+  cursor: not-allowed;
+}
+
+.logo h1,
+.page-heading h2,
+.office-title {
+  text-wrap: balance;
+}
+
+/* Hub hierarchy: the hymnal is the primary Sabbath-morning task — give its
+   card first-screen prominence instead of six equal-weight cards. */
+.hub-card.featured {
+  background: linear-gradient(135deg, #334155 0%, #1e293b 55%, #0f172a 100%);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.hub-card.featured h3 {
+  color: #ffffff;
+}
+
+.hub-card.featured p {
+  color: rgba(248, 250, 252, 0.82);
+}
+
+.hub-card.featured .hub-card-cta {
+  color: #fcd34d;
+}
+
+@media (min-width: 900px) {
+  .hub-card.featured {
+    grid-column: span 2;
+  }
+}
+
+/* Motion: transform/border only for hub cards (no layout-affecting anim). */
+.hub-card {
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+/* Mobile nav: keep every primary path reachable on one scrollable row
+   instead of wrapping/clipping (checklist: navigation + 375px overflow). */
+@media (max-width: 760px) {
+  .header-actions {
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+
+  .header-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .header-group {
+    flex-wrap: nowrap;
+  }
+
+  .header-btn-simple {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .dark-mode-toggle {
+    width: 44px;
+    height: 44px;
+    flex: none;
+  }
+
+  .office-primary-btn,
+  .office-secondary-btn {
+    min-height: 44px;
+  }
 }

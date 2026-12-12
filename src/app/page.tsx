@@ -107,12 +107,13 @@ export default function Home() {
     return () => { cancelled = true; };
   }, []);
 
-  const cards: { icon: string; title: string; text: string; cta: string; action: () => void }[] = [
+  const cards: { icon: string; title: string; text: string; cta: string; featured?: boolean; action: () => void }[] = [
     {
       icon: "🎵",
       title: "SDA Hymnal",
       text: "695 hymns with search and favorites — reading view plus full-screen presenter mode with a phone remote.",
       cta: "Open hymnal →",
+      featured: true,
       action: () => setShowHymnal(true),
     },
     {
@@ -230,14 +231,14 @@ export default function Home() {
         {votd && (
           <section className="form-section hub-votd" aria-label="Verse of the day">
             <span className="eyebrow">Verse of the day</span>
-            <p className="votd-ref">{votd.reference}</p>
+            <p className="votd-ref">{votd.reference.charAt(0).toUpperCase() + votd.reference.slice(1)}</p>
             <p className="votd-text">&ldquo;{votd.text}&rdquo;</p>
           </section>
         )}
 
         <section className="hub-grid" aria-label="Launch tools">
           {cards.map((card) => (
-            <button key={card.title} type="button" className="hub-card" onClick={card.action}>
+            <button key={card.title} type="button" className={`hub-card${card.featured ? " featured" : ""}`} onClick={card.action}>
               <span className="hub-card-icon" aria-hidden="true">{card.icon}</span>
               <h3>{card.title}</h3>
               <p>{card.text}</p>
