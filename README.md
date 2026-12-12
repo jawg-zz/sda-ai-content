@@ -62,6 +62,17 @@ docker compose up -d
 |----------|-------------|----------|
 | `OPENAI_API_URL` | Your AI API endpoint | Yes |
 | `AI_API_KEY` | Your API key | Yes |
+| `CHURCH_ADMIN_EMAIL` | Bootstrap Church Office admin email (first run only) | **Set in Dokploy before deploying** |
+| `CHURCH_ADMIN_PASSWORD` | Bootstrap admin password, min. recommended 12+ chars (first run only) | **Set in Dokploy before deploying** |
+| `CHURCH_ADMIN_NAME` | Bootstrap admin display name (optional) | No |
+| `CHURCH_SESSION_SECRET` | HMAC secret for the office session cookie; long random string | **Set in Dokploy before deploying** |
+| `DATA_DIR` | Office JSON store dir (compose sets `/app/data` on the `sda-data` volume) | No (compose default) |
+
+> ⚠️ If `CHURCH_ADMIN_EMAIL`/`CHURCH_ADMIN_PASSWORD` are unset on first run, a **dev-only fallback admin** (`admin@sda.local` / `admin12345-change-me`) is seeded and loudly warned in logs + the Office UI. Change it (set the env vars, or delete the `sda-data` volume and redeploy) before real use. The seeded admin is created only when the store is first created / has no users; later env changes do not reset the password — have an existing admin create/reset users via Church Office → Create user (admin only).
+
+Church Office roles: `admin`/`pastor` all writes; `clerk` members+Sabbath School+statistical return; `treasurer` tithes only; `elder` Sabbath School; `member` read-only. Logins are httpOnly signed cookies; passwords are scrypt-hashed. Public worship/hymnal/Bible features need no login.
+
+Presenter remote: open a hymn → Present → tap **📱 Remote (CODE)** to copy the phone link (`/presenter-remote?room=CODE`), or enter the code manually at `/presenter-remote`. The phone controls verse/blank/scale/hymn/enter-exit; the presenter follows over SSE (same-device tabs also sync via BroadcastChannel).
 
 ## Tech Stack
 - Next.js 15 (Standalone)

@@ -82,6 +82,11 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
   const [chromeVisible, setChromeVisible] = useState(true);
   const [jumpNumber, setJumpNumber] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
+  const [roomCode, setRoomCode] = useState("");
+  const [remoteCopied, setRemoteCopied] = useState(false);
+  const suppressBroadcast = useRef(0);
+  const lastRemoteSeq = useRef(0); // seq 0 = untouched room; ignore its defaults
+  const broadcastChannel = useRef<BroadcastChannel | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const linkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chromeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -91,6 +96,18 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
   const presenterRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const slideRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    if (!code) code = Array.from({ length: 6 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
+    setRoomCode(code);
+    if (!params.get("room")) {
+      params.set("room", code);
+      window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+    }
+  }, []);
 
   useEffect(() => {
     setFavorites(readStoredNumbers(FAVORITES_KEY));
@@ -443,10 +460,58 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     };
   }, [presenterScale, presenterVerse, selectedHymn, viewMode]);
 
-  // Every hymn starts from its first slide.
+  // Every hymn starts from its first slide (unless a remote command set the verse).
   useEffect(() => {
+    if (suppressBroadcast.current > 0) return;
     setPresenterVerse(0);
   }, [selectedHymn]);
+
+  const applyRemoteState = useCallback((st: { hymnNumber?: number | null; verse?: number; blank?: boolean; scale?: number; presenting?: boolean }) => {
+    suppressBroadcast.current += 1;
+    if (typeof st.hymnNumber === "number") setSelectedHymn(st.hymnNumber);
+    if (typeof st.verse === "number") setPresenterVerse(Math.max(0, st.verse));
+    if (typeof st.blank === "boolean") setPresenterBlank(st.blank);
+    if (typeof st.scale === "number") setPresenterScale(Math.min(1.5, Math.max(0.8, st.scale)));
+    if (st.presenting === true) setViewMode("presenter");
+    else if (st.presenting === false) setViewMode("reading");
+  }, []);
+
+  // Broadcast local presenter changes to the room (SSE server + BroadcastChannel fallback).
+  useEffect(() => {
+    if (!roomCode) return;
+    if (suppressBroadcast.current > 0) { suppressBroadcast.current -= 1; return; }
+    const payload = { room: roomCode, hymnNumber: selectedHymn, verse: presenterVerse, blank: presenterBlank, scale: presenterScale, presenting: viewMode === "presenter" };
+    broadcastChannel.current?.postMessage(payload);
+    fetch("/api/presenter/control", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+      .then((r) => r.json()).then((d) => { if (typeof d?.state?.seq === "number") lastRemoteSeq.current = d.state.seq; })
+      .catch(() => { /* same-device BroadcastChannel still works offline */ });
+  }, [roomCode, selectedHymn, presenterVerse, presenterBlank, presenterScale, viewMode]);
+
+  // Subscribe to room changes from remotes/other devices + same-device BroadcastChannel.
+  useEffect(() => {
+    if (!roomCode) return;
+    const bc = new BroadcastChannel(`sda-presenter-${roomCode}`);
+    broadcastChannel.current = bc;
+    bc.onmessage = (e) => { if (e.data && e.data.room === roomCode) applyRemoteState(e.data); };
+    const es = new EventSource(`/api/presenter/stream?room=${encodeURIComponent(roomCode)}`);
+    es.onmessage = (e) => {
+      try {
+        const st = JSON.parse(e.data);
+        if (typeof st.seq === "number") {
+          if (st.seq <= lastRemoteSeq.current) return;
+          lastRemoteSeq.current = st.seq;
+        }
+        applyRemoteState(st);
+      } catch { /* ignore malformed frames */ }
+    };
+    return () => { es.close(); bc.close(); if (broadcastChannel.current === bc) broadcastChannel.current = null; };
+  }, [roomCode, applyRemoteState]);
+
+  const copyRemoteLink = async () => {
+    const url = `${window.location.origin}/presenter-remote?room=${roomCode}`;
+    try { await navigator.clipboard.writeText(url); setRemoteCopied(true); } catch { setRemoteCopied(false); }
+    setTimeout(() => setRemoteCopied(false), 1800);
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -789,6 +854,14 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
               title="Toggle blank screen (B)"
             >
               {presenterBlank ? "Show (B)" : "Blank (B)"}
+            </button>
+            <button
+              type="button"
+              className="hymnal-presenter-btn"
+              onClick={copyRemoteLink}
+              title={`Copy phone remote link (room ${roomCode})`}
+            >
+              {remoteCopied ? "✓ Remote link copied" : `📱 Remote (${roomCode || "…"})`}
             </button>
             <button
               type="button"

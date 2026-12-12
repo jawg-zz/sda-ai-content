@@ -42,3 +42,7 @@ next-env.d.ts
 
 # openclaw
 .openclaw
+
+# church office server data (DATA_DIR volume)
+/data/
+*.json.tmp

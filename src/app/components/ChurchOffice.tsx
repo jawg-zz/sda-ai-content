@@ -1,202 +1,10 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-
-// ACMS Member Model
-export interface Member {
-  id: string;
-  membershipId: string;
-  fullName: string;
-  phone: string;
-  email: string;
-  baptismDate: string;
-  status: "Active" | "Transferred" | "Candidate";
-  district: string;
-  ssUnit: string;
-}
-
-// Stewardship / Tithes & Offerings Model
-export interface StewardshipEntry {
-  id: string;
-  memberId: string;
-  memberName: string;
-  date: string;
-  tithe: number;
-  combinedOffering: number;
-  localBudget: number;
-  campMeeting: number;
-  paymentMethod: "M-Pesa" | "Cash" | "Bank Transfer";
-  receiptNumber: string;
-}
-
-// Sabbath School Class Model
-export interface SabbathSchoolClass {
-  id: string;
-  name: string;
-  category: "Children" | "Youth" | "Adult";
-  targetAge: string;
-  teacher: string;
-  attendanceCount: number;
-  dailyStudyCount: number;
-  offeringAmount: number;
-  notes?: string;
-}
-
-// Quarterly Statistical Return Model
-export interface QuarterlyReportData {
-  quarter: string; // e.g. "Q4 2026"
-  year: number;
-  startingMembership: number;
-  additionsBaptism: number;
-  additionsFaith: number;
-  additionsLetter: number;
-  deductionsDeath: number;
-  deductionsLetter: number;
-  deductionsMissing: number;
-  endingMembership: number;
-  reportedBy: string;
-  preparedDate: string;
-}
-
-// Pre-seeded realistic SDA members
-const SEED_MEMBERS: Member[] = [
-  {
-    id: "mem-1",
-    membershipId: "ACMS-KE-00421",
-    fullName: "Elder David Ochieng",
-    phone: "+254 712 345 678",
-    email: "david.ochieng@adventist.ke",
-    baptismDate: "2008-04-12",
-    status: "Active",
-    district: "Nairobi Central",
-    ssUnit: "Adult Class 1"
-  },
-  {
-    id: "mem-2",
-    membershipId: "ACMS-KE-00422",
-    fullName: "Sister Grace Wanjiku",
-    phone: "+254 723 456 789",
-    email: "grace.wanjiku@adventist.ke",
-    baptismDate: "2015-08-22",
-    status: "Active",
-    district: "Upper Hill",
-    ssUnit: "Adult Class 2"
-  },
-  {
-    id: "mem-3",
-    membershipId: "ACMS-KE-00423",
-    fullName: "Deacon Samuel Kiprono",
-    phone: "+254 734 567 890",
-    email: "samuel.kiprono@gmail.com",
-    baptismDate: "2012-11-03",
-    status: "Active",
-    district: "Nairobi Central",
-    ssUnit: "Youth"
-  },
-  {
-    id: "mem-4",
-    membershipId: "ACMS-KE-00424",
-    fullName: "Dr. Rachel Barasa",
-    phone: "+254 745 678 901",
-    email: "rachel.barasa@uonbi.ac.ke",
-    baptismDate: "2019-03-16",
-    status: "Active",
-    district: "Westlands",
-    ssUnit: "Adult Class 1"
-  },
-  {
-    id: "mem-5",
-    membershipId: "ACMS-KE-00425",
-    fullName: "Brian Mwangi",
-    phone: "+254 756 789 012",
-    email: "bmwangi@techsda.org",
-    baptismDate: "2023-12-09",
-    status: "Candidate",
-    district: "Parklands",
-    ssUnit: "Earliteen"
-  },
-  {
-    id: "mem-6",
-    membershipId: "ACMS-KE-00426",
-    fullName: "Eunice Kwamboka",
-    phone: "+254 767 890 123",
-    email: "ekwamboka@kisii.go.ke",
-    baptismDate: "2017-06-24",
-    status: "Transferred",
-    district: "South Kenya",
-    ssUnit: "Adult Class 2"
-  }
-];
-
-// Pre-seeded weekly stewardship entries
-const SEED_STEWARDSHIP: StewardshipEntry[] = [
-  {
-    id: "t-101",
-    memberId: "mem-1",
-    memberName: "Elder David Ochieng",
-    date: "2026-12-05",
-    tithe: 18500,
-    combinedOffering: 4500,
-    localBudget: 3000,
-    campMeeting: 2000,
-    paymentMethod: "M-Pesa",
-    receiptNumber: "SDA-REC-8921"
-  },
-  {
-    id: "t-102",
-    memberId: "mem-2",
-    memberName: "Sister Grace Wanjiku",
-    date: "2026-12-05",
-    tithe: 12000,
-    combinedOffering: 2500,
-    localBudget: 2000,
-    campMeeting: 1500,
-    paymentMethod: "M-Pesa",
-    receiptNumber: "SDA-REC-8922"
-  },
-  {
-    id: "t-103",
-    memberId: "mem-3",
-    memberName: "Deacon Samuel Kiprono",
-    date: "2026-11-28",
-    tithe: 9500,
-    combinedOffering: 1800,
-    localBudget: 1200,
-    campMeeting: 1000,
-    paymentMethod: "Cash",
-    receiptNumber: "SDA-REC-8840"
-  },
-  {
-    id: "t-104",
-    memberId: "mem-4",
-    memberName: "Dr. Rachel Barasa",
-    date: "2026-11-28",
-    tithe: 25000,
-    combinedOffering: 6000,
-    localBudget: 4000,
-    campMeeting: 3000,
-    paymentMethod: "Bank Transfer",
-    receiptNumber: "SDA-REC-8841"
-  }
-];
-
-const DEFAULT_SS_CLASSES: SabbathSchoolClass[] = [
-  { id: "ss-cradle", name: "Cradle Roll", category: "Children", targetAge: "0-3 yrs", teacher: "Sister Naomi", attendanceCount: 14, dailyStudyCount: 8, offeringAmount: 1200 },
-  { id: "ss-kinder", name: "Kindergarten", category: "Children", targetAge: "4-6 yrs", teacher: "Sister Ruth", attendanceCount: 22, dailyStudyCount: 17, offeringAmount: 1850 },
-  { id: "ss-primary", name: "Primary", category: "Children", targetAge: "7-9 yrs", teacher: "Brother Joshua", attendanceCount: 28, dailyStudyCount: 21, offeringAmount: 2400 },
-  { id: "ss-junior", name: "Junior", category: "Children", targetAge: "10-12 yrs", teacher: "Sister Miriam", attendanceCount: 25, dailyStudyCount: 19, offeringAmount: 2100 },
-  { id: "ss-earliteen", name: "Earliteen", category: "Youth", targetAge: "13-14 yrs", teacher: "Elder Nathan", attendanceCount: 20, dailyStudyCount: 15, offeringAmount: 2800 },
-  { id: "ss-youth", name: "Youth", category: "Youth", targetAge: "15-30 yrs", teacher: "Pr. James Mutua", attendanceCount: 45, dailyStudyCount: 32, offeringAmount: 5600 },
-  { id: "ss-adult1", name: "Adult Class 1 (Berean)", category: "Adult", targetAge: "Adults", teacher: "Elder Ochieng", attendanceCount: 65, dailyStudyCount: 54, offeringAmount: 11200 },
-  { id: "ss-adult2", name: "Adult Class 2 (Shalom)", category: "Adult", targetAge: "Adults", teacher: "Sister Grace", attendanceCount: 58, dailyStudyCount: 48, offeringAmount: 9800 }
-];
-
-const STORAGE_KEYS = {
-  MEMBERS: "sda-office-members",
-  STEWARDSHIP: "sda-office-stewardship",
-  SS_CLASSES: "sda-office-ss-classes",
-  QUARTERLY: "sda-office-quarterly"
-};
+import { useState, useEffect, useMemo, useRef } from "react";
+import type { Member, StewardshipEntry, SabbathSchoolClass, QuarterlyReportData, Role } from "@/lib/office-types";
+import { WRITE_PERMISSIONS, ROLES } from "@/lib/office-types";
+export type { Member, StewardshipEntry, SabbathSchoolClass, QuarterlyReportData } from "@/lib/office-types";
+type Perms = (typeof WRITE_PERMISSIONS)[Role];
 
 interface ChurchOfficeProps {
   onClose?: () => void;
@@ -252,61 +60,95 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
     preparedDate: "2026-12-09"
   });
 
-  // Initialize from LocalStorage or Seeds
+  // --- Server-backed auth + persistence (Phase 3) ---
+  const [sessionUser, setSessionUser] = useState<{ id: string; email: string; name: string; role: Role; bootstrapDevFallback?: boolean } | null>(null);
+  const [permissions, setPermissions] = useState<Perms>(WRITE_PERMISSIONS.member);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [officeError, setOfficeError] = useState("");
+  const [nuEmail, setNuEmail] = useState("");
+  const [nuName, setNuName] = useState("");
+  const [nuPassword, setNuPassword] = useState("");
+  const [nuRole, setNuRole] = useState<Role>("member");
+  const [nuMsg, setNuMsg] = useState("");
+  const ssTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quarterlyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const api = async (path: string, opts?: RequestInit) => {
+    const res = await fetch(path, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...opts });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+  };
+
+  const loadData = async () => {
+    const data = await api("/api/office/data");
+    setMembers(data.members || []);
+    setStewardship(data.stewardship || []);
+    setSsClasses(data.ssClasses || []);
+    if (data.quarterly) setQuarterly(data.quarterly);
+  };
+
   useEffect(() => {
-    try {
-      const rawMem = localStorage.getItem(STORAGE_KEYS.MEMBERS);
-      if (rawMem) {
-        setMembers(JSON.parse(rawMem));
-      } else {
-        setMembers(SEED_MEMBERS);
-        localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(SEED_MEMBERS));
-      }
-
-      const rawStew = localStorage.getItem(STORAGE_KEYS.STEWARDSHIP);
-      if (rawStew) {
-        setStewardship(JSON.parse(rawStew));
-      } else {
-        setStewardship(SEED_STEWARDSHIP);
-        localStorage.setItem(STORAGE_KEYS.STEWARDSHIP, JSON.stringify(SEED_STEWARDSHIP));
-      }
-
-      const rawSS = localStorage.getItem(STORAGE_KEYS.SS_CLASSES);
-      if (rawSS) {
-        setSsClasses(JSON.parse(rawSS));
-      } else {
-        setSsClasses(DEFAULT_SS_CLASSES);
-        localStorage.setItem(STORAGE_KEYS.SS_CLASSES, JSON.stringify(DEFAULT_SS_CLASSES));
-      }
-
-      const rawQ = localStorage.getItem(STORAGE_KEYS.QUARTERLY);
-      if (rawQ) {
-        setQuarterly(JSON.parse(rawQ));
-      }
-    } catch (e) {
-      console.error("Storage loading error:", e);
-    }
+    (async () => {
+      try {
+        const me = await api("/api/office/auth/me");
+        setSessionUser(me.user);
+        setPermissions(me.permissions || WRITE_PERMISSIONS[me.user.role as Role]);
+        await loadData();
+      } catch { setSessionUser(null); }
+      finally { setAuthChecked(true); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync helpers
-  const saveMembers = (newMembers: Member[]) => {
-    setMembers(newMembers);
-    localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(newMembers));
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+    try {
+      const data = await api("/api/office/auth/login", { method: "POST", body: JSON.stringify({ email: loginEmail, password: loginPassword }) });
+      setSessionUser(data.user);
+      setPermissions(WRITE_PERMISSIONS[data.user.role as Role]);
+      setLoginPassword("");
+      await loadData();
+    } catch (err) { setLoginError(err instanceof Error ? err.message : "Login failed"); }
   };
 
-  const saveStewardship = (newStew: StewardshipEntry[]) => {
-    setStewardship(newStew);
-    localStorage.setItem(STORAGE_KEYS.STEWARDSHIP, JSON.stringify(newStew));
+  const handleLogout = async () => {
+    try { await api("/api/office/auth/logout", { method: "POST" }); } catch { /* clear locally anyway */ }
+    setSessionUser(null);
   };
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNuMsg("");
+    try {
+      await api("/api/office/users", { method: "POST", body: JSON.stringify({ email: nuEmail, name: nuName, password: nuPassword, role: nuRole }) });
+      setNuMsg(`Created ${nuEmail} (${nuRole})`);
+      setNuEmail(""); setNuName(""); setNuPassword("");
+    } catch (err) { setNuMsg(err instanceof Error ? err.message : "Failed to create user"); }
+  };
+
+  const persistSS = (classes: SabbathSchoolClass[]) =>
+    api("/api/office/ss", { method: "PUT", body: JSON.stringify({ classes }) })
+      .then((d) => setSsClasses(d.ssClasses))
+      .catch((err) => setOfficeError(err instanceof Error ? err.message : "SS save failed"));
 
   const saveSSClasses = (classes: SabbathSchoolClass[]) => {
     setSsClasses(classes);
-    localStorage.setItem(STORAGE_KEYS.SS_CLASSES, JSON.stringify(classes));
+    if (ssTimer.current) clearTimeout(ssTimer.current);
+    ssTimer.current = setTimeout(() => { void persistSS(classes); }, 600);
   };
 
   const saveQuarterly = (rep: QuarterlyReportData) => {
     setQuarterly(rep);
-    localStorage.setItem(STORAGE_KEYS.QUARTERLY, JSON.stringify(rep));
+    if (quarterlyTimer.current) clearTimeout(quarterlyTimer.current);
+    quarterlyTimer.current = setTimeout(() => {
+      api("/api/office/quarterly", { method: "PUT", body: JSON.stringify({ quarterly: rep }) })
+        .catch((err) => setOfficeError(err instanceof Error ? err.message : "Quarterly save failed"));
+    }, 600);
   };
 
   // Member CRUD
@@ -334,48 +176,23 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
     setShowMemberModal(true);
   };
 
-  const handleSaveMember = (e: React.FormEvent) => {
+  const handleSaveMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!mName.trim()) return;
-
-    if (editingMember) {
-      const updated = members.map((m) =>
-        m.id === editingMember.id
-          ? {
-              ...m,
-              fullName: mName.trim(),
-              phone: mPhone.trim(),
-              email: mEmail.trim(),
-              baptismDate: mBaptism,
-              status: mStatus,
-              district: mDistrict,
-              ssUnit: mUnit
-            }
-          : m
-      );
-      saveMembers(updated);
-    } else {
-      const newId = `mem-${Date.now()}`;
-      const newAcms = `ACMS-KE-${Math.floor(10000 + Math.random() * 90000)}`;
-      const newM: Member = {
-        id: newId,
-        membershipId: newAcms,
-        fullName: mName.trim(),
-        phone: mPhone.trim(),
-        email: mEmail.trim(),
-        baptismDate: mBaptism || new Date().toISOString().split("T")[0],
-        status: mStatus,
-        district: mDistrict,
-        ssUnit: mUnit
-      };
-      saveMembers([newM, ...members]);
-    }
-    setShowMemberModal(false);
+    if (!mName.trim() || !sessionUser) return;
+    const member: Member = editingMember
+      ? { ...editingMember, fullName: mName.trim(), phone: mPhone.trim(), email: mEmail.trim(), baptismDate: mBaptism, status: mStatus, district: mDistrict, ssUnit: mUnit }
+      : { id: `mem-${Date.now()}`, membershipId: `ACMS-KE-${Math.floor(10000 + Math.random() * 90000)}`, fullName: mName.trim(), phone: mPhone.trim(), email: mEmail.trim(), baptismDate: mBaptism || new Date().toISOString().split("T")[0], status: mStatus, district: mDistrict, ssUnit: mUnit };
+    try {
+      const data = await api("/api/office/members", { method: "POST", body: JSON.stringify({ member }) });
+      setMembers(data.members);
+      setShowMemberModal(false);
+    } catch (err) { setOfficeError(err instanceof Error ? err.message : "Save failed"); }
   };
 
-  const handleDeleteMember = (id: string) => {
+  const handleDeleteMember = async (id: string) => {
     if (confirm("Are you sure you want to delete this church member record?")) {
-      saveMembers(members.filter((m) => m.id !== id));
+      try { const data = await api(`/api/office/members?id=${encodeURIComponent(id)}`, { method: "DELETE" }); setMembers(data.members); }
+      catch (err) { setOfficeError(err instanceof Error ? err.message : "Delete failed"); }
     }
   };
 
@@ -394,31 +211,21 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
   }, [members, memberStatusFilter, memberSearch]);
 
   // Stewardship Handlers
-  const handleAddStewardship = (e: React.FormEvent) => {
+  const handleAddStewardship = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sMemberId) {
-      alert("Please select a church member.");
-      return;
-    }
+    if (!sMemberId) { alert("Please select a church member."); return; }
     const member = members.find((m) => m.id === sMemberId);
-    const newEntry: StewardshipEntry = {
-      id: `t-${Date.now()}`,
-      memberId: sMemberId,
-      memberName: member ? member.fullName : "General Member",
-      date: sDate,
-      tithe: parseFloat(sTithe) || 0,
-      combinedOffering: parseFloat(sCombined) || 0,
-      localBudget: parseFloat(sLocal) || 0,
-      campMeeting: parseFloat(sCamp) || 0,
-      paymentMethod: sMethod,
+    const entry: StewardshipEntry = {
+      id: `t-${Date.now()}`, memberId: sMemberId, memberName: member ? member.fullName : "General Member",
+      date: sDate, tithe: parseFloat(sTithe) || 0, combinedOffering: parseFloat(sCombined) || 0,
+      localBudget: parseFloat(sLocal) || 0, campMeeting: parseFloat(sCamp) || 0, paymentMethod: sMethod,
       receiptNumber: `SDA-REC-${Math.floor(1000 + Math.random() * 9000)}`
     };
-
-    saveStewardship([newEntry, ...stewardship]);
-    setSTithe("");
-    setSCombined("");
-    setSLocal("");
-    setSCamp("");
+    try {
+      const data = await api("/api/office/stewardship", { method: "POST", body: JSON.stringify({ entry }) });
+      setStewardship(data.stewardship);
+      setSTithe(""); setSCombined(""); setSLocal(""); setSCamp("");
+    } catch (err) { setOfficeError(err instanceof Error ? err.message : "Post failed"); }
   };
 
   const exportStewardshipCsv = () => {
@@ -482,7 +289,8 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
   };
 
   const handleSaveSSReport = () => {
-    saveSSClasses(ssClasses);
+    if (ssTimer.current) clearTimeout(ssTimer.current);
+    void persistSS(ssClasses);
     setSsSavedNotice(true);
     setTimeout(() => setSsSavedNotice(false), 2500);
   };
@@ -527,6 +335,33 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
     URL.revokeObjectURL(url);
   };
 
+  if (!sessionUser) {
+    return (
+      <div className="church-office-modal" role="dialog" aria-label="Church Office sign in">
+        <div className="office-container">
+          <div className="office-header">
+            <div className="office-title-wrap">
+              <span className="office-badge-icon">🏛️</span>
+              <div>
+                <div className="office-subheading">Seventh-day Adventist Church Office</div>
+                <h2 className="office-title">Sign in to the Church Office</h2>
+              </div>
+            </div>
+            <button type="button" className="clear-btn" onClick={onClose} aria-label="Close office">✕</button>
+          </div>
+          {!authChecked ? <p className="office-empty-cell">Checking session…</p> : (
+            <form onSubmit={handleLogin} style={{ display: "grid", gap: 12, maxWidth: 420, margin: "24px auto" }}>
+              <input type="email" required placeholder="Email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} className="office-input" aria-label="Email" />
+              <input type="password" required placeholder="Password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="office-input" aria-label="Password" />
+              {loginError && <div className="office-empty-cell">{loginError}</div>}
+              <button type="submit" className="office-primary-btn">Sign in</button>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="church-office-modal" role="dialog" aria-label="SDA Church Office Workspace">
       <div className="office-container">
@@ -543,6 +378,22 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
             ✕
           </button>
         </div>
+
+        <div className="office-panel-toolbar" style={{ alignItems: "center" }}>
+          <span>Signed in as <strong>{sessionUser.name}</strong> ({sessionUser.email}) · role: <strong>{sessionUser.role}</strong>{sessionUser.bootstrapDevFallback ? " · ⚠️ DEV-FALLBACK ADMIN — change CHURCH_ADMIN_PASSWORD in Dokploy!" : ""}</span>
+          <button type="button" className="office-secondary-btn" onClick={handleLogout}>Log out</button>
+        </div>
+        {officeError && <div className="office-empty-cell">⚠️ {officeError} <button type="button" className="clear-btn" onClick={() => setOfficeError("")}>✕</button></div>}
+        {permissions.users && (
+          <form onSubmit={handleCreateUser} className="office-panel-toolbar" aria-label="Create office user">
+            <input type="text" placeholder="Name" value={nuName} onChange={(e) => setNuName(e.target.value)} className="office-input" />
+            <input type="email" required placeholder="Email" value={nuEmail} onChange={(e) => setNuEmail(e.target.value)} className="office-input" />
+            <input type="password" required minLength={8} placeholder="Password (8+)" value={nuPassword} onChange={(e) => setNuPassword(e.target.value)} className="office-input" />
+            <select value={nuRole} onChange={(e) => setNuRole(e.target.value as Role)} className="office-select">{ROLES.map((r) => <option key={r} value={r}>{r}</option>)}</select>
+            <button type="submit" className="office-secondary-btn">+ Create user</button>
+            {nuMsg && <span>{nuMsg}</span>}
+          </form>
+        )}
 
         {/* Office Navigation Tabs */}
         <div className="office-tabs" role="tablist">
@@ -602,9 +453,10 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                     <option value="Candidate">Candidate</option>
                     <option value="Transferred">Transferred</option>
                   </select>
+                  {permissions.members && (
                   <button type="button" className="office-primary-btn" onClick={openNewMemberModal}>
                     + Add Member
-                  </button>
+                  </button>)}
                 </div>
               </div>
 
@@ -667,6 +519,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                               <button
                                 type="button"
                                 className="office-table-action-btn"
+                                disabled={!permissions.members}
                                 onClick={() => openEditMemberModal(m)}
                                 title="Edit member"
                               >
@@ -675,6 +528,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                               <button
                                 type="button"
                                 className="office-table-action-btn delete"
+                                disabled={!permissions.members}
                                 onClick={() => handleDeleteMember(m.id)}
                                 title="Delete member"
                               >
@@ -808,7 +662,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                   </div>
                   <div className="form-cell submit-cell">
                     <label>&nbsp;</label>
-                    <button type="submit" className="office-primary-btn full-width">
+                    <button type="submit" disabled={!permissions.stewardship} className="office-primary-btn full-width">
                       💾 Post Receipt
                     </button>
                   </div>
@@ -892,8 +746,8 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                   </p>
                 </div>
                 <div className="ss-actions">
-                  {ssSavedNotice && <span className="saved-badge">✓ Local Record Saved</span>}
-                  <button type="button" className="office-primary-btn" onClick={handleSaveSSReport}>
+                  {ssSavedNotice && <span className="saved-badge">✓ Saved to server</span>}
+                  <button type="button" disabled={!permissions.ss} className="office-primary-btn" onClick={handleSaveSSReport}>
                     💾 Save Weekly SS Report
                   </button>
                 </div>
@@ -918,6 +772,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           <button
                             type="button"
                             className="step-btn"
+                            disabled={!permissions.ss}
                             onClick={() => handleUpdateSSCounter(cls.id, "attendanceCount", -1)}
                           >
                             -
@@ -926,6 +781,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           <button
                             type="button"
                             className="step-btn"
+                            disabled={!permissions.ss}
                             onClick={() => handleUpdateSSCounter(cls.id, "attendanceCount", 1)}
                           >
                             +
@@ -939,6 +795,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           <button
                             type="button"
                             className="step-btn"
+                            disabled={!permissions.ss}
                             onClick={() => handleUpdateSSCounter(cls.id, "dailyStudyCount", -1)}
                           >
                             -
@@ -947,6 +804,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           <button
                             type="button"
                             className="step-btn"
+                            disabled={!permissions.ss}
                             onClick={() => handleUpdateSSCounter(cls.id, "dailyStudyCount", 1)}
                           >
                             +
@@ -1053,6 +911,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           onChange={(e) =>
                             saveQuarterly({ ...quarterly, startingMembership: parseInt(e.target.value) || 0 })
                           }
+                          disabled={!permissions.quarterly}
                           className="office-input table-num-input"
                         />
                       </td>
@@ -1071,6 +930,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           onChange={(e) =>
                             saveQuarterly({ ...quarterly, additionsBaptism: parseInt(e.target.value) || 0 })
                           }
+                          disabled={!permissions.quarterly}
                           className="office-input table-num-input"
                         />
                       </td>
@@ -1086,6 +946,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           onChange={(e) =>
                             saveQuarterly({ ...quarterly, additionsFaith: parseInt(e.target.value) || 0 })
                           }
+                          disabled={!permissions.quarterly}
                           className="office-input table-num-input"
                         />
                       </td>
@@ -1101,6 +962,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           onChange={(e) =>
                             saveQuarterly({ ...quarterly, additionsLetter: parseInt(e.target.value) || 0 })
                           }
+                          disabled={!permissions.quarterly}
                           className="office-input table-num-input"
                         />
                       </td>
@@ -1130,6 +992,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           onChange={(e) =>
                             saveQuarterly({ ...quarterly, deductionsDeath: parseInt(e.target.value) || 0 })
                           }
+                          disabled={!permissions.quarterly}
                           className="office-input table-num-input"
                         />
                       </td>
@@ -1145,6 +1008,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           onChange={(e) =>
                             saveQuarterly({ ...quarterly, deductionsLetter: parseInt(e.target.value) || 0 })
                           }
+                          disabled={!permissions.quarterly}
                           className="office-input table-num-input"
                         />
                       </td>
@@ -1160,6 +1024,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
                           onChange={(e) =>
                             saveQuarterly({ ...quarterly, deductionsMissing: parseInt(e.target.value) || 0 })
                           }
+                          disabled={!permissions.quarterly}
                           className="office-input table-num-input"
                         />
                       </td>
