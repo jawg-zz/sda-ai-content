@@ -144,7 +144,7 @@ export default function Home() {
       <header>
         <div className="container header-content">
           <div className="logo">
-            <span className="logo-icon">🐑</span>
+            <span className="logo-icon" aria-hidden="true">✝</span>
             <div>
               <h1>SDA Church Hub</h1>
               <p className="logo-subtitle">Seventh-day Adventist Church</p>
@@ -215,49 +215,61 @@ export default function Home() {
       )}
 
       <main className="container app-main">
-        <section className="page-heading">
-          <div className="page-heading-copy">
-            <span className="eyebrow">Sabbath worship hub</span>
-            <h2>Hymnal, Bible &amp; service tools for Sabbath worship</h2>
-            <p>Everything your church team needs on a Sabbath morning — the hymnal with presenter, the Bible, the service run-sheet, and the church office — in one place.</p>
-          </div>
-          <div className="page-heading-meta" aria-label="Hub resources">
-            <span>695 hymns</span>
-            <span>Bible browser</span>
-            <span>Presenter + remote</span>
+        <section className="hub-hero" aria-label="Sabbath worship hub">
+          <div className="hub-hero-inner">
+            <div className="hub-hero-copy">
+              <span className="eyebrow hub-eyebrow">Sabbath worship hub</span>
+              <h2>Hymnal, Bible &amp; service tools for <em>Sabbath worship</em></h2>
+              <p>Everything your church team needs on a Sabbath morning — the hymnal with presenter, the Bible, the service run-sheet, and the church office — in one place.</p>
+              <div className="hub-hero-actions">
+                <button type="button" className="hub-primary-btn" onClick={() => setShowHymnal(true)}>🎵 Open the hymnal</button>
+                <button type="button" className="hub-ghost-btn" onClick={() => setShowServiceOrder(true)}>📋 Plan the service</button>
+              </div>
+              <div className="page-heading-meta hub-hero-meta" aria-label="Hub resources">
+                <span>695 hymns</span>
+                <span>Bible browser</span>
+                <span>Presenter + remote</span>
+              </div>
+            </div>
+            {votd && (
+              <aside className="hub-votd" aria-label="Verse of the day">
+                <span className="eyebrow hub-eyebrow">Verse of the day</span>
+                <p className="votd-ref">{votd.reference.charAt(0).toUpperCase() + votd.reference.slice(1)}</p>
+                <p className="votd-text">&ldquo;{votd.text}&rdquo;</p>
+              </aside>
+            )}
           </div>
         </section>
 
-        {votd && (
-          <section className="form-section hub-votd" aria-label="Verse of the day">
-            <span className="eyebrow">Verse of the day</span>
-            <p className="votd-ref">{votd.reference.charAt(0).toUpperCase() + votd.reference.slice(1)}</p>
-            <p className="votd-text">&ldquo;{votd.text}&rdquo;</p>
-          </section>
-        )}
-
         <section className="hub-grid" aria-label="Launch tools">
-          {cards.map((card) => (
-            <button key={card.title} type="button" className={`hub-card${card.featured ? " featured" : ""}`} onClick={card.action}>
+          {cards.map((card, i) => (
+            <button key={card.title} type="button" className={`hub-card${card.featured ? " featured" : ""}`} onClick={card.action} style={{ animationDelay: `${i * 70}ms` }}>
+              <span className="hub-card-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
               <span className="hub-card-icon" aria-hidden="true">{card.icon}</span>
               <h3>{card.title}</h3>
               <p>{card.text}</p>
               <span className="hub-card-cta">{card.cta}</span>
             </button>
           ))}
-          <a className="hub-card" href="/presenter-remote">
+          <a className="hub-card" href="/presenter-remote" style={{ animationDelay: "280ms" }}>
+            <span className="hub-card-num" aria-hidden="true">05</span>
             <span className="hub-card-icon" aria-hidden="true">📱</span>
             <h3>Presenter Remote</h3>
             <p>Phone remote for the projector screen — verses, next items, alerts and countdowns.</p>
             <span className="hub-card-cta">Open remote →</span>
           </a>
-          <a className="hub-card" href="/presenter-stage">
+          <a className="hub-card" href="/presenter-stage" style={{ animationDelay: "350ms" }}>
+            <span className="hub-card-num" aria-hidden="true">06</span>
             <span className="hub-card-icon" aria-hidden="true">🎤</span>
             <h3>Stage Display</h3>
             <p>Song-leader view: now playing, next verse and next item at a glance.</p>
             <span className="hub-card-cta">Open stage display →</span>
           </a>
         </section>
+
+        <footer className="hub-footer">
+          &ldquo;Remember the Sabbath day, to keep it holy.&rdquo; — Exodus 20:8 · SDA Church Hub
+        </footer>
       </main>
     </div>
   );

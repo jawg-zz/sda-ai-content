@@ -5622,3 +5622,229 @@ button[disabled] {
     min-height: 44px;
   }
 }
+
+/* ---------- Creative hub hero (Phase 10) ---------- */
+.logo-icon {
+  color: #f59e0b;
+  font-weight: 700;
+  text-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+}
+
+.hub-hero {
+  position: relative;
+  overflow: hidden;
+  margin-top: 1.5rem;
+  border-radius: 28px;
+  padding: clamp(1.8rem, 5vw, 3.4rem);
+  color: #f8fafc;
+  background:
+    radial-gradient(720px 400px at 88% -10%, rgba(245, 158, 11, 0.38), transparent 62%),
+    radial-gradient(640px 420px at -8% 115%, rgba(56, 189, 248, 0.14), transparent 60%),
+    linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #334155 100%);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+.hub-hero::after {
+  content: "✝";
+  position: absolute;
+  right: -1.5rem;
+  bottom: -9rem;
+  font-size: 21rem;
+  line-height: 1;
+  color: rgba(252, 211, 77, 0.09);
+  transform: rotate(10deg);
+  pointer-events: none;
+  font-family: var(--font-display);
+}
+
+.hub-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.8fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: center;
+}
+
+.hub-eyebrow {
+  color: #fcd34d;
+}
+
+.hub-hero h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 5.2vw, 3.7rem);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  margin: 0.6rem 0 0.9rem;
+  text-wrap: balance;
+}
+
+.hub-hero h2 em {
+  font-style: italic;
+  color: #fcd34d;
+}
+
+.hub-hero-copy > p {
+  color: rgba(226, 232, 240, 0.86);
+  font-size: clamp(1rem, 1.6vw, 1.12rem);
+  line-height: 1.6;
+  max-width: 56ch;
+  margin: 0;
+}
+
+.hub-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.6rem;
+}
+
+.hub-primary-btn {
+  min-height: 52px;
+  padding: 0.8rem 1.5rem;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(217, 119, 6, 0.38);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.hub-primary-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(217, 119, 6, 0.45);
+}
+
+.hub-ghost-btn {
+  min-height: 52px;
+  padding: 0.8rem 1.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(248, 250, 252, 0.38);
+  color: #f8fafc;
+  font: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.hub-ghost-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.hub-hero-meta {
+  margin-top: 1.4rem;
+}
+
+.hub-hero-meta span {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(252, 211, 77, 0.35);
+  color: rgba(248, 250, 252, 0.85);
+}
+
+.hub-votd {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(252, 211, 77, 0.38);
+  border-radius: 20px;
+  padding: 1.4rem 1.5rem;
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.hub-votd .votd-ref {
+  color: #fcd34d;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  margin: 0.5rem 0 0.4rem;
+}
+
+.hub-votd .votd-text {
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.hub-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+  animation: hub-rise 0.55s ease both;
+}
+
+.hub-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--gold);
+}
+
+.hub-card-num {
+  position: absolute;
+  top: 0.35rem;
+  right: 1rem;
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(30, 41, 59, 0.09);
+  pointer-events: none;
+}
+
+.hub-card.featured .hub-card-num {
+  color: rgba(252, 211, 77, 0.22);
+}
+
+.hub-card.featured {
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+}
+
+.hub-card.featured::before {
+  content: "♪";
+  position: absolute;
+  right: -1.2rem;
+  bottom: -4.2rem;
+  font-size: 11rem;
+  line-height: 1;
+  color: rgba(252, 211, 77, 0.10);
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+.hub-footer {
+  text-align: center;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.98rem;
+  padding: 0.5rem 1rem 2.2rem;
+}
+
+@keyframes hub-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #d97706; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (max-width: 900px) {
+  .hub-hero-inner {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-card { animation: none; }
+  .hub-card:hover, .hub-primary-btn:hover, .hub-ghost-btn:hover { transform: none; }
+}
