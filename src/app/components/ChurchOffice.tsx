@@ -10,6 +10,18 @@ interface ChurchOfficeProps {
   onClose?: () => void;
 }
 
+// DEMO-ONLY accounts for trying each office role from the sign-in screen.
+// These credentials are intentionally visible in the client bundle —
+// REMOVE this block (and the accounts on the server) before real use.
+// Admin is omitted: there is no demo-safe admin password.
+const DEMO_ACCOUNTS: { role: string; email: string; password: string }[] = [
+  { role: "Pastor", email: "pastor@sda.spidmax.win", password: "Pastor#SDA2026" },
+  { role: "Clerk", email: "clerk@sda.spidmax.win", password: "Clerk#SDA2026" },
+  { role: "Treasurer", email: "treasurer@sda.spidmax.win", password: "Treasurer#SDA2026" },
+  { role: "Elder", email: "elder@sda.spidmax.win", password: "Elder#SDA2026" },
+  { role: "Member", email: "member@sda.spidmax.win", password: "Member#SDA2026" },
+];
+
 export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
   const [activeTab, setActiveTab] = useState<"members" | "tithes" | "sabbath-school" | "quarterly">("members");
 
@@ -65,6 +77,7 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
   const [permissions, setPermissions] = useState<Perms>(WRITE_PERMISSIONS.member);
   const [authChecked, setAuthChecked] = useState(false);
   const [loginEmail, setLoginEmail] = useState("");
+  const loginPasswordRef = useRef<HTMLInputElement | null>(null);
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [officeError, setOfficeError] = useState("");
@@ -370,10 +383,37 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
           {!authChecked ? <p className="office-empty-cell">Checking session…</p> : (
             <form onSubmit={handleLogin} style={{ display: "grid", gap: 12, maxWidth: 420, margin: "24px auto" }}>
               <input type="email" required placeholder="Email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} className="office-input" aria-label="Email" />
-              <input type="password" required placeholder="Password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="office-input" aria-label="Password" />
+              <input ref={loginPasswordRef} type="password" required placeholder="Password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="office-input" aria-label="Password" />
               {loginError && <div className="office-empty-cell">{loginError}</div>}
               <button type="submit" className="office-primary-btn">Sign in</button>
             </form>
+          )}
+          {/* Demo accounts: prefill only (no auto-submit). DEMO-ONLY credentials —
+              visible in the client bundle by design; REMOVE before real use.
+              Admin is intentionally omitted (no demo-safe admin password). */}
+          {authChecked && (
+          <section aria-label="Demo accounts" style={{ maxWidth: 420, margin: "0 auto 24px", border: "2px dashed #b08a2e", borderRadius: 12, padding: 14, display: "grid", gap: 10, background: "#fdf6e3" }}>
+            <div style={{ fontWeight: 700 }}>🧪 Demo accounts</div>
+            <p style={{ margin: 0, fontSize: 13 }}>Demo accounts for trying each role — remove before real use.</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {DEMO_ACCOUNTS.map((acct) => (
+                <button
+                  key={acct.role}
+                  type="button"
+                  className="office-secondary-btn"
+                  onClick={() => {
+                    setLoginEmail(acct.email);
+                    setLoginPassword(acct.password);
+                    setLoginError("");
+                    loginPasswordRef.current?.focus();
+                  }}
+                >
+                  {acct.role}
+                </button>
+              ))}
+            </div>
+            <p style={{ margin: 0, fontSize: 12, opacity: 0.8 }}>Click a role to prefill the sign-in form, then press Sign in.</p>
+          </section>
           )}
         </div>
       </div>
