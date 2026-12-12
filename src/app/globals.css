@@ -5460,3 +5460,65 @@ header {
     flex-direction: column;
   }
 }
+
+/* ---------- Hub landing (Phase 8) ---------- */
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 2rem;
+}
+
+.hub-card {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  font: inherit;
+  color: inherit;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+a.hub-card {
+  text-decoration: none;
+}
+
+.hub-card:hover {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.hub-card-icon {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.hub-card h3 {
+  margin: 0;
+  color: var(--primary);
+  font-size: 1.1rem;
+}
+
+.hub-card p {
+  margin: 0;
+  color: var(--text-light);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.hub-card-cta {
+  color: var(--gold-text);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.hub-votd {
+  margin-top: 1.25rem;
+}

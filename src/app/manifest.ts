@@ -5,9 +5,9 @@ import type { MetadataRoute } from "next";
 // forest green --primary #163b2b, cream --cream #f7f2e7, gold --gold #b08a2e.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "SDA Content Generator",
-    short_name: "SDA Content",
-    description: "AI-powered content, hymnal, Bible and presenter tools for Seventh-day Adventist Churches",
+    name: "SDA Church Hub",
+    short_name: "SDA Hub",
+    description: "Hymnal, Bible, service orders, presenter and church office tools for Seventh-day Adventist Churches",
     id: "/",
     start_url: "/",
     scope: "/",

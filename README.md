@@ -1,25 +1,21 @@
-# SDA Church Content Generator
+# SDA Church Hub
 
-AI-powered content generator for Seventh-day Adventist churches.
+Hymnal, Bible, presenter, service orders and church office tooling for Seventh-day Adventist churches.
 
 ## Features
-- Sermon outlines
-- Study generator (devotional, Bible study, Sabbath School, prayer focuses)
-- Weekly bulletin (incl. announcement & weekly-planner focuses)
-- SDA Hymnal browser (695 hymns, search, favorites) with presenter mode + phone remote
-- Bible browser with verse presenting and Bible Timeline (inside the Bible panel)
-- Sabbath **Service Orders** (run-sheets) that drive the presenter queue
+- SDA Hymnal browser (695 hymns, search, favorites) with presenter mode, phone remote + stage display
+- Bible browser (read/search) with verse presenting to the projector screen
+- Sabbath **Service Orders** (run-sheets) that drive the presenter queue, with bulletin text export
 - Church Office (members, tithes, Sabbath School, quarterly returns, push announcements)
+- Installable PWA with offline hymnal/Bible (see PWA section below)
+
+The former AI content generator, PDF export and Bible Timeline were removed in Phase 8 — the home page is now a lean launch hub for the tools above.
 
 ## Service Orders & Presenter Queue
 
 **📋 Service Order** (header button; sign-in required, writes need admin/pastor/clerk/elder) builds the Sabbath run-sheet: add hymns by number (validated against the hymnal), scripture items by book/chapter/verse (text resolved via `/api/bible`), and text items (welcome, offering…). Reorder with ↑/↓, save, then either **Copy bulletin text / Download .txt** for the printed programme, or **📺 Present order** to load it into the presenter as a queue. Advancing (presenter arrow keys/click, on-screen Item buttons, or the phone remote's Next item) cues hymn items as hymns, scripture items as auto-fitted verse slides with the reference, and text items as title slides. The phone remote shows Now/Next previews in queue mode. Outside an order, **📺 Present verse** in the Bible Browser puts any displayed verse straight onto the presenter screen. The classic hymn-only presenter flow is unchanged when no queue is active.
 
 Presenter extras (phone remote `/presenter-remote`): an **alert ticker** that scrolls along the bottom of the projector screen (auto-hides at expiry, works over blank), a **countdown clock** (1/5/10-min presets or custom; full-screen on the projector while a countdown slide is active or the screen is blanked, ticking locally with no server round-trips), and **quick slides** (Welcome slide + custom title/body slides). Service orders can include **countdown items** — advancing onto one starts the clock, and the presenter auto-advances when it reaches zero. The read-only **stage display** (`/presenter-stage?room=CODE`, linked from the remote) mirrors Now playing, current/next verse, queue progress, countdown and alerts for musicians/song leaders. Remote keyboard: `A` focuses the alert box; presenter keyboard shortcuts are unchanged (`B` blank, arrows/Space advance, Esc exit).
-
-## Generator Types & Migration Note
-
-Content types are now **sermon**, **study**, and **bulletin**. Study has focuses (Devotional, Bible Study, Bible, Prayer, Sabbath School); Bulletin has focuses (Weekly Bulletin, Announcement, Weekly Planner). Saved drafts, templates, history and share-links from before this consolidation migrate automatically on load: `devotional`/`bibleStudy`/`sabbathSchool`/`prayer`/`bible` → `study` (old id kept as focus), `announcement`/`weeklyPlanner` → `bulletin`. The `/api/generate` endpoint likewise accepts legacy type values (and an optional `focus`) and maps them server-side, so cached PWA clients keep working.
 
 ## Hymn Data
 
@@ -32,9 +28,8 @@ The hymnal browser reads `public/hymns.json` (695 entries). Data was assembled f
 git clone https://github.com/jawg-zz/sda-ai-content.git
 cd sda-ai-content
 
-# Create .env file
+# Create .env file with the Church Office bootstrap variables below
 cp .env.example .env
-# Edit .env with your API credentials
 
 # Run with Docker Compose
 docker compose up -d
@@ -49,9 +44,7 @@ docker compose up -d
 4. Connect your GitHub repository
 5. Configure:
    - Docker Compose File: `docker-compose.yml`
-   - Environment Variables:
-     - `OPENAI_API_URL` = `https://aiproxy.spidmax.win/claude-kiro-oauth/v1`
-     - `AI_API_KEY` = `spidmax`
+   - Environment Variables: the `CHURCH_ADMIN_*` / `CHURCH_SESSION_SECRET` variables below
 6. Deploy
 
 ### Option 2: Docker
@@ -62,8 +55,9 @@ docker compose up -d
 2. Run the container:
    ```bash
    docker run -p 3000:3000 \
-     -e OPENAI_API_URL=https://aiproxy.spidmax.win/claude-kiro-oauth/v1 \
-     -e AI_API_KEY=spidmax \
+     -e CHURCH_ADMIN_EMAIL=admin@yourchurch.org \
+     -e CHURCH_ADMIN_PASSWORD='a-long-random-password' \
+     -e CHURCH_SESSION_SECRET='a-long-random-secret' \
      sda-content-generator
    ```
 
@@ -71,13 +65,13 @@ docker compose up -d
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `OPENAI_API_URL` | Your AI API endpoint | Yes |
-| `AI_API_KEY` | Your API key | Yes |
 | `CHURCH_ADMIN_EMAIL` | Bootstrap Church Office admin email (first run only) | **Set in Dokploy before deploying** |
 | `CHURCH_ADMIN_PASSWORD` | Bootstrap admin password, min. recommended 12+ chars (first run only) | **Set in Dokploy before deploying** |
 | `CHURCH_ADMIN_NAME` | Bootstrap admin display name (optional) | No |
 | `CHURCH_SESSION_SECRET` | HMAC secret for the office session cookie; long random string | **Set in Dokploy before deploying** |
 | `DATA_DIR` | Office JSON store dir (compose sets `/app/data` on the `sda-data` volume) | No (compose default) |
+
+> The AI generator was removed in Phase 8: `OPENAI_API_URL`, `AI_API_KEY`, `AI_PROVIDER`, `AI_MODEL` and `OPENROUTER_API_KEY` are no longer required (any values still set in Dokploy are simply unused).
 
 > ⚠️ If `CHURCH_ADMIN_EMAIL`/`CHURCH_ADMIN_PASSWORD` are unset on first run, a **dev-only fallback admin** (`admin@sda.local` / `admin12345-change-me`) is seeded and loudly warned in logs + the Office UI. Change it (set the env vars, or delete the `sda-data` volume and redeploy) before real use. The seeded admin is created only when the store is first created / has no users; later env changes do not reset the password — have an existing admin create/reset users via Church Office → Create user (admin only).
 
@@ -95,13 +89,13 @@ The app is installable and works offline after the first online visit (productio
 
 | Route / asset | Strategy |
 |---|---|
-| `/`, `/presenter-remote` page navigations | Network-first, cached page fallback when offline |
+| `/`, `/presenter-remote`, `/presenter-stage` page navigations | Network-first, cached page fallback when offline |
 | `/_next/static/*`, icons, favicon, manifest | Cache-first (hashed/immutable assets) |
-| `/hymns.json`, `/api/bible?...` (Bible browser, timeline verses, verse-of-the-day) | Stale-while-revalidate |
-| `/api/office/*`, `/api/generate`, `/api/presenter/*` (incl. SSE stream), all POST/PUT/DELETE | Network-only — never cached, no auth data in Cache Storage |
+| `/hymns.json`, `/api/bible?...` (Bible browser, verse-of-the-day) | Stale-while-revalidate |
+| `/api/office/*`, `/api/presenter/*` (incl. SSE stream), all POST/PUT/DELETE | Network-only — never cached, no auth data in Cache Storage |
 | Cross-origin (e.g. Google Fonts) | Untouched by the worker; system font fallbacks apply offline |
 
-On install the worker also precaches every `/_next/...` asset referenced by the cached shell HTML for `/` and `/presenter-remote` (including lazy chunks named in inline flight data) — otherwise a fresh offline navigation to a page whose chunks were never fetched online would fail with `ChunkLoadError`. So after one online load, the hymnal (reading + presenter mode), Bible browser/timeline, and `/presenter-remote` page open from cache. Presenter *remote control* itself needs the network (SSE + control POSTs are deliberately not cached); on the same device, BroadcastChannel sync between tabs still works. Church Office and AI generation require a connection. **Writes made offline are not queued** — Sabbath School attendance (`PUT /api/office/ss`) replaces the whole class list server-side, so replaying a stale snapshot after reconnect could clobber concurrent edits and would depend on the session cookie still being valid; saves therefore stay online-only and surface the existing error message when offline. A small "📴 Offline" pill appears in the corner only while offline.
+On install the worker also precaches every `/_next/...` asset referenced by the cached shell HTML for `/`, `/presenter-remote` and `/presenter-stage` (including lazy chunks named in inline flight data) — otherwise a fresh offline navigation to a page whose chunks were never fetched online would fail with `ChunkLoadError`. So after one online load, the hymnal (reading + presenter mode), Bible browser, and `/presenter-remote` / `/presenter-stage` pages open from cache. Presenter *remote control* itself needs the network (SSE + control POSTs are deliberately not cached); on the same device, BroadcastChannel sync between tabs still works. Church Office requires a connection. **Writes made offline are not queued** — Sabbath School attendance (`PUT /api/office/ss`) replaces the whole class list server-side, so replaying a stale snapshot after reconnect could clobber concurrent edits and would depend on the session cookie still being valid; saves therefore stay online-only and surface the existing error message when offline. A small "📴 Offline" pill appears in the corner only while offline.
 
 **Cache versioning / deploys:** cache names are `sda-shell-<version>`, `sda-static-<version>`, `sda-data-<version>`, where `<version>` is the Next.js `BUILD_ID` of the production build (override with `SW_VERSION` / `NEXT_PUBLIC_SW_VERSION` if pinning). Every build gets a new BUILD_ID, so a deploy installs a new worker (the registration also calls `registration.update()` on load, and `/sw.js` is served `no-cache`), which `skipWaiting()`s, claims clients, and deletes all old `sda-*` caches on activate. Page HTML is network-first while online, so a deploy never serves stale HTML referencing deleted hashed assets; offline, the last cached shell is served. Under the old version, already-open tabs keep working because their HTML was loaded online-first and hashed assets remain fetchable until the new worker activates.
 

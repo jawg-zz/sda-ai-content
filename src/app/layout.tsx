@@ -4,9 +4,9 @@ import ServiceWorkerRegister from "./components/ServiceWorkerRegister";
 import OfflineIndicator from "./components/OfflineIndicator";
 
 export const metadata: Metadata = {
-  title: "SDA Content Generator",
-  description: "AI-powered content for Seventh-day Adventist Churches",
-  applicationName: "SDA Content Generator",
+  title: "SDA Church Hub",
+  description: "Hymnal, Bible, service orders and church office for Seventh-day Adventist Churches",
+  applicationName: "SDA Church Hub",
   // Served from src/app/manifest.ts at /manifest.webmanifest (Next links it
   // automatically when `manifest` is set here as well).
   manifest: "/manifest.webmanifest",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "SDA Content",
+    title: "SDA Hub",
   },
 };
 

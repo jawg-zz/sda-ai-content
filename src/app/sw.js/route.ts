@@ -41,7 +41,7 @@ var PRECACHE_STATIC_URLS = [
 ];
 // Never intercepted, never cached: authenticated office APIs, AI generation,
 // and the presenter control/SSE endpoints (live, per-room state).
-var NETWORK_ONLY_PREFIXES = ["/api/office/", "/api/generate", "/api/presenter/", "/api/push/"];
+var NETWORK_ONLY_PREFIXES = ["/api/office/", "/api/presenter/", "/api/push/"];
 var STATIC_FILE_RE = /\\.(?:png|jpe?g|svg|ico|css|js|woff2?|ttf|webmanifest)$/i;
 
 function putQuietly(cache, request, response) {

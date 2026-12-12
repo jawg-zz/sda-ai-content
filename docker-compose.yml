@@ -9,8 +9,6 @@ services:
       - "3000"
     environment:
       - NODE_ENV=production
-      - OPENAI_API_URL=${OPENAI_API_URL}
-      - AI_API_KEY=${AI_API_KEY}
       - DATA_DIR=/app/data
       - CHURCH_ADMIN_EMAIL=${CHURCH_ADMIN_EMAIL:-}
       - CHURCH_ADMIN_PASSWORD=${CHURCH_ADMIN_PASSWORD:-}

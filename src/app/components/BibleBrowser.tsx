@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import BibleTimeline from "./BibleTimeline";
 import { resolvePresenterRoom } from "@/lib/presenter";
 
 interface BibleVerse {
@@ -100,7 +99,6 @@ const popularVerses = [
 ];
 
 export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserProps) {
-  const [topMode, setTopMode] = useState<"reader" | "timeline">("reader");
   const [activeTab, setActiveTab] = useState<"browse" | "search" | "popular" | "favorites" | "recent">("browse");
   const [selectedBook, setSelectedBook] = useState("");
   const [selectedChapter, setSelectedChapter] = useState("");
@@ -186,27 +184,6 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
     fetchVerse(selectedBook, chapter);
   };
 
-  const handleTimelineScriptureSelect = (ref: string) => {
-    // Attempt to extract book, chapter, verse to switch to reader tab
-    const primaryRef = ref.split(",")[0].trim().split("-")[0].trim();
-    const match = primaryRef.match(/^(\d?\s?[A-Za-z]+)\s+(\d+)(?::(\d+))?/);
-    if (match) {
-      const bookName = match[1].trim();
-      const chapter = match[2];
-      const verse = match[3] || "1";
-      // Find matching canonical book name case-insensitively
-      const canonicalBook = books.find((b) => b.name.toLowerCase() === bookName.toLowerCase());
-      if (canonicalBook) {
-        setSelectedBook(canonicalBook.name);
-        setSelectedChapter(chapter);
-        setSelectedVerse(verse);
-        fetchVerse(canonicalBook.name, chapter, verse);
-        setTopMode("reader");
-        setActiveTab("browse");
-      }
-    }
-  };
-
   const selectedBookData = books.find(b => b.name === selectedBook);
   const chapterNumbers = selectedBookData ? Array.from({ length: selectedBookData.chapters }, (_, i) => i + 1) : [];
 
@@ -215,34 +192,12 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
       <div className="bible-browser-header">
         <div className="bible-header-left">
           <h3>📖 Bible</h3>
-          <div className="bible-mode-switch" role="group" aria-label="Bible navigation mode">
-            <button
-              type="button"
-              className={`bible-mode-btn ${topMode === "reader" ? "active" : ""}`}
-              onClick={() => setTopMode("reader")}
-              aria-pressed={topMode === "reader"}
-            >
-              📖 Scripture Reader
-            </button>
-            <button
-              type="button"
-              className={`bible-mode-btn ${topMode === "timeline" ? "active" : ""}`}
-              onClick={() => setTopMode("timeline")}
-              aria-pressed={topMode === "timeline"}
-            >
-              ⏳ Bible Timeline
-            </button>
-          </div>
+          {/* Timeline view removed in Phase 8 (hub slimming) */}
         </div>
         <button className="clear-btn" onClick={onClose}>✕</button>
       </div>
 
-      {topMode === "timeline" ? (
-        <div className="bible-content">
-          <BibleTimeline onSelectScripture={handleTimelineScriptureSelect} />
-        </div>
-      ) : (
-        <>
+      <>
           {/* Tabs */}
           <div className="bible-tabs">
             <button
@@ -527,7 +482,6 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
         )}
       </div>
       </>
-      )}
     </div>
   );
 }
