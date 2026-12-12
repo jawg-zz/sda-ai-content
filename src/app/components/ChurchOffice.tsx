@@ -73,6 +73,11 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
   const [nuPassword, setNuPassword] = useState("");
   const [nuRole, setNuRole] = useState<Role>("member");
   const [nuMsg, setNuMsg] = useState("");
+  const [pushTitle, setPushTitle] = useState("");
+  const [pushBody, setPushBody] = useState("");
+  const [pushUrl, setPushUrl] = useState("/");
+  const [pushMsg, setPushMsg] = useState("");
+  const [pushBusy, setPushBusy] = useState(false);
   const ssTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const quarterlyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -129,6 +134,19 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
       setNuMsg(`Created ${nuEmail} (${nuRole})`);
       setNuEmail(""); setNuName(""); setNuPassword("");
     } catch (err) { setNuMsg(err instanceof Error ? err.message : "Failed to create user"); }
+  };
+
+  const handleSendPush = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPushMsg("");
+    setPushBusy(true);
+    try {
+      const data = await api("/api/push/send", { method: "POST", body: JSON.stringify({ title: pushTitle, body: pushBody, url: pushUrl }) });
+      setPushMsg(`Sent to ${data.sent} of ${data.total} subscriber(s) · ${data.failed} failed${data.pruned ? ` · ${data.pruned} stale removed` : ""}`);
+      setPushTitle("");
+      setPushBody("");
+    } catch (err) { setPushMsg(err instanceof Error ? err.message : "Push send failed"); }
+    finally { setPushBusy(false); }
   };
 
   const persistSS = (classes: SabbathSchoolClass[]) =>
@@ -392,6 +410,17 @@ export default function ChurchOffice({ onClose }: ChurchOfficeProps) {
             <select value={nuRole} onChange={(e) => setNuRole(e.target.value as Role)} className="office-select">{ROLES.map((r) => <option key={r} value={r}>{r}</option>)}</select>
             <button type="submit" className="office-secondary-btn">+ Create user</button>
             {nuMsg && <span>{nuMsg}</span>}
+          </form>
+        )}
+
+        {permissions.push && (
+          <form onSubmit={handleSendPush} className="office-panel-toolbar" aria-label="Send push announcement">
+            <span aria-hidden="true">🔔</span>
+            <input type="text" required maxLength={200} placeholder="Announcement title" value={pushTitle} onChange={(e) => setPushTitle(e.target.value)} className="office-input" aria-label="Push title" />
+            <input type="text" required maxLength={1000} placeholder="Message (e.g. Sabbath service reminder)" value={pushBody} onChange={(e) => setPushBody(e.target.value)} className="office-input" aria-label="Push message" />
+            <input type="text" placeholder="Link path (optional, e.g. /)" value={pushUrl} onChange={(e) => setPushUrl(e.target.value)} className="office-input" aria-label="Push link path" />
+            <button type="submit" className="office-secondary-btn" disabled={pushBusy}>{pushBusy ? "Sending…" : "Send announcement"}</button>
+            {pushMsg && <span>{pushMsg}</span>}
           </form>
         )}
 

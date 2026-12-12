@@ -94,6 +94,16 @@ On install the worker also precaches every `/_next/...` asset referenced by the 
 
 **Cache versioning / deploys:** cache names are `sda-shell-<version>`, `sda-static-<version>`, `sda-data-<version>`, where `<version>` is the Next.js `BUILD_ID` of the production build (override with `SW_VERSION` / `NEXT_PUBLIC_SW_VERSION` if pinning). Every build gets a new BUILD_ID, so a deploy installs a new worker (the registration also calls `registration.update()` on load, and `/sw.js` is served `no-cache`), which `skipWaiting()`s, claims clients, and deletes all old `sda-*` caches on activate. Page HTML is network-first while online, so a deploy never serves stale HTML referencing deleted hashed assets; offline, the last cached shell is served. Under the old version, already-open tabs keep working because their HTML was loaded online-first and hashed assets remain fetchable until the new worker activates.
 
+## Push Notifications
+
+Church announcements (Sabbath service reminders, events) can be pushed to installed PWA / subscribed browsers via Web Push (VAPID), using the `web-push` library server-side for signing + payload encryption.
+
+**VAPID keys:** set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (plus optional `VAPID_SUBJECT`, e.g. `mailto:office@sda.local`) in Dokploy to manage keys externally. If they are not set, a keypair is generated on first use and stored in the DATA_DIR JSON store (`vapidKeys`), so restarts/redeploys keep the same keys and existing subscriptions stay valid. The public key is served unauthenticated at `GET /api/push/vapid-public-key` (it is public by design); the private key never leaves the server. If you rotate env keys later, previously subscribed browsers must re-subscribe.
+
+**How members enable:** tap **🔔 Notifications** in the site header and allow the browser permission prompt. Subscriptions post to `POST /api/push/subscribe` (anonymous announcement subscriptions are allowed; if the user is signed in to Church Office, the subscription is associated with their email automatically). 🔔 On again unsubscribes. **iOS caveat:** on iPhone/iPad, web push only works in the **installed PWA** (Add to Home Screen, iOS 16.4+); in Safari tabs the button is hidden/unsupported.
+
+**How admins send:** Church Office → sign in as **admin or pastor** → the 🔔 announcement bar (title, message, optional link path) → **Send announcement**. Server-side `POST /api/push/send` enforces the `push` RBAC permission (admin/pastor only; others get 403). It reports sent/failed counts and automatically removes subscriptions whose endpoint returns 404/410. The service worker shows the payload (title/body/icon/link) and focuses/opens the target URL on tap; `/api/push/*` is network-only in the SW cache strategy (push routes are never cached).
+
 ## Tech Stack
 - Next.js 15 (Standalone)
 - React 19

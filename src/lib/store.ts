@@ -71,7 +71,20 @@ function seedDB(): OfficeDB {
       { id: "ss-adult2", name: "Adult Class 2 (Shalom)", category: "Adult", targetAge: "Adults", teacher: "Sister Grace", attendanceCount: 58, dailyStudyCount: 48, offeringAmount: 9800 },
     ],
     quarterly: SEED_QUARTERLY,
+    pushSubscriptions: [],
+    vapidKeys: null,
   };
+}
+
+// Backward-compatible normalization: DB files written before a field existed
+// get safe defaults on read (persisted on next write), never data loss.
+function normalizeDB(db: OfficeDB): OfficeDB {
+  if (!Array.isArray(db.pushSubscriptions)) db.pushSubscriptions = [];
+  const vk = db.vapidKeys as { publicKey?: unknown; privateKey?: unknown } | null | undefined;
+  if (!vk || typeof vk.publicKey !== "string" || !vk.publicKey || typeof vk.privateKey !== "string" || !vk.privateKey) {
+    db.vapidKeys = null;
+  }
+  return db;
 }
 
 function writeDB(db: OfficeDB): void {
@@ -87,7 +100,7 @@ export function readDB(): OfficeDB {
     writeDB(db);
     return db;
   }
-  const parsed = JSON.parse(fs.readFileSync(DB_FILE, "utf8")) as OfficeDB;
+  const parsed = normalizeDB(JSON.parse(fs.readFileSync(DB_FILE, "utf8")) as OfficeDB);
   if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
     const seeded = seedDB();
     writeDB({ ...parsed, users: seeded.users });

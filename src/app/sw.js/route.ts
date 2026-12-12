@@ -41,7 +41,7 @@ var PRECACHE_STATIC_URLS = [
 ];
 // Never intercepted, never cached: authenticated office APIs, AI generation,
 // and the presenter control/SSE endpoints (live, per-room state).
-var NETWORK_ONLY_PREFIXES = ["/api/office/", "/api/generate", "/api/presenter/"];
+var NETWORK_ONLY_PREFIXES = ["/api/office/", "/api/generate", "/api/presenter/", "/api/push/"];
 var STATIC_FILE_RE = /\\.(?:png|jpe?g|svg|ico|css|js|woff2?|ttf|webmanifest)$/i;
 
 function putQuietly(cache, request, response) {
@@ -168,6 +168,43 @@ function navigationNetworkFirst(event, request) {
     })
   );
 }
+
+// Web Push: show the announcement (payload {title, body, url, icon} with
+// liturgical-theme defaults) and focus/open its target on click.
+self.addEventListener("push", function (event) {
+  var payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (e) {
+    try { payload = { body: event.data ? event.data.text() : "" }; } catch (e2) { payload = {}; }
+  }
+  var title = payload.title || "SDA Content Generator";
+  var url = payload.url || "/";
+  event.waitUntil(self.registration.showNotification(title, {
+    body: payload.body || "",
+    icon: payload.icon || "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    data: { url: url }
+  }));
+});
+
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  var url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    var i, c;
+    for (i = 0; i < list.length; i++) {
+      c = list[i];
+      if (c.url && c.url.indexOf(url) !== -1 && "focus" in c) return c.focus();
+    }
+    for (i = 0; i < list.length; i++) {
+      c = list[i];
+      if ("focus" in c) {
+        if ("navigate" in c) { return c.navigate(url).then(function (n) { return n ? n.focus() : c.focus(); }).catch(function () { return c.focus(); }); }
+        return c.focus();
+      }
+    }
+    return clients.openWindow(url);
+  }));
+});
 
 self.addEventListener("fetch", function (event) {
   var request = event.request;

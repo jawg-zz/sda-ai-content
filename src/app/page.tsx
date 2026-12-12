@@ -8,6 +8,7 @@ import { PDFDocument } from "./components/PDFDocument";
 import BibleBrowser from "./components/BibleBrowser";
 import HymnalBrowser from "./components/HymnalBrowser";
 import ChurchOffice from "./components/ChurchOffice";
+import NotificationButton from "./components/NotificationButton";
 
 interface Heading {
   id: string;
@@ -759,6 +760,7 @@ export default function Home() {
               >
                 🏛️ Church Office
               </button>
+              <NotificationButton />
               <button 
                 className="dark-mode-toggle"
                 onClick={() => setDarkMode(!darkMode)}

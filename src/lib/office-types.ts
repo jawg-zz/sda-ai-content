@@ -65,21 +65,43 @@ export interface OfficeUser {
   createdAt: string;
 }
 
+/** One Web Push subscription (browser endpoint + keys). `email` associates
+ *  the subscription with a signed-in office user when subscribed while
+ *  logged in; anonymous announcement subscriptions leave it unset. */
+export interface PushSubscriptionRecord {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  label?: string;
+  email?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VapidKeys {
+  publicKey: string;
+  privateKey: string;
+}
+
 export interface OfficeDB {
   users: OfficeUser[];
   members: Member[];
   stewardship: StewardshipEntry[];
   ssClasses: SabbathSchoolClass[];
   quarterly: QuarterlyReportData;
+  // Web Push (added Phase 5). Optional in-memory defaults normalized on
+  // read in store.ts so pre-existing DATA_DIR files migrate without loss.
+  pushSubscriptions: PushSubscriptionRecord[];
+  vapidKeys: VapidKeys | null;
 }
 
 /** Least-privilege write matrix. admin/pastor: all; treasurer: tithes only;
  *  clerk: members/SS/returns; elder: SS (and read); member: read-only. */
-export const WRITE_PERMISSIONS: Record<Role, { members: boolean; stewardship: boolean; ss: boolean; quarterly: boolean; users: boolean }> = {
-  admin:     { members: true,  stewardship: true,  ss: true,  quarterly: true,  users: true },
-  pastor:    { members: true,  stewardship: true,  ss: true,  quarterly: true,  users: false },
-  clerk:     { members: true,  stewardship: false, ss: true,  quarterly: true,  users: false },
-  treasurer: { members: false, stewardship: true,  ss: false, quarterly: false, users: false },
-  elder:     { members: false, stewardship: false, ss: true,  quarterly: false, users: false },
-  member:    { members: false, stewardship: false, ss: false, quarterly: false, users: false },
+export const WRITE_PERMISSIONS: Record<Role, { members: boolean; stewardship: boolean; ss: boolean; quarterly: boolean; users: boolean; push: boolean }> = {
+  admin:     { members: true,  stewardship: true,  ss: true,  quarterly: true,  users: true,  push: true },
+  pastor:    { members: true,  stewardship: true,  ss: true,  quarterly: true,  users: false, push: true },
+  clerk:     { members: true,  stewardship: false, ss: true,  quarterly: true,  users: false, push: false },
+  treasurer: { members: false, stewardship: true,  ss: false, quarterly: false, users: false, push: false },
+  elder:     { members: false, stewardship: false, ss: true,  quarterly: false, users: false, push: false },
+  member:    { members: false, stewardship: false, ss: false, quarterly: false, users: false, push: false },
 };
