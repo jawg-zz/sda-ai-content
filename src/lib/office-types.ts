@@ -89,9 +89,11 @@ export interface VapidKeys {
  *  programme entries (welcome, offering, …). */
 export interface ServiceOrderItem {
   id: string;
-  kind: "hymn" | "scripture" | "text";
+  kind: "hymn" | "scripture" | "text" | "countdown";
   title: string;
   hymnNumber?: number;
+  /** Countdown items: length in minutes (fractional allowed). */
+  minutes?: number;
   scriptureRef?: string;
   verseText?: string;
   verseRef?: string;

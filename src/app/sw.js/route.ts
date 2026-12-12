@@ -30,7 +30,7 @@ var SHELL_CACHE = "sda-shell-" + VERSION;
 var STATIC_CACHE = "sda-static-" + VERSION;
 var DATA_CACHE = "sda-data-" + VERSION;
 var CURRENT_CACHES = [SHELL_CACHE, STATIC_CACHE, DATA_CACHE];
-var APP_SHELL_URLS = ["/", "/presenter-remote"];
+var APP_SHELL_URLS = ["/", "/presenter-remote", "/presenter-stage"];
 var PRECACHE_STATIC_URLS = [
   "/manifest.webmanifest",
   "/icons/icon-192.png",

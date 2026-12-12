@@ -4,17 +4,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 interface HymnVerse { label: string; text: string }
 interface Hymn { number: number; title: string; section: string; verses: HymnVerse[] }
-import type { PresenterQueue, PresenterSlide } from "@/lib/presenter";
+import type { PresenterAlert, PresenterCountdown, PresenterQueue, PresenterSlide } from "@/lib/presenter";
 
 interface RemoteState {
   room: string; hymnNumber: number | null; verse: number; blank: boolean; scale: number; presenting: boolean; seq: number;
   queue?: PresenterQueue | null; slide?: PresenterSlide | null;
+  alert?: PresenterAlert | null; countdown?: PresenterCountdown | null;
 }
 
 function itemLabel(item: PresenterQueue["items"][number] | undefined): string {
   if (!item) return "—";
   if (item.kind === "hymn") return `#${item.hymnNumber ?? "?"} — ${item.title}`;
   if (item.kind === "scripture") return `📖 ${item.verseRef || item.scriptureRef || item.title}`;
+  if (item.kind === "countdown") return `⏳ Countdown — ${item.minutes ?? 5} min (${item.title})`;
   return `📄 ${item.title}`;
 }
 
@@ -31,6 +33,12 @@ export default function PresenterRemote() {
   const [hymns, setHymns] = useState<Hymn[]>([]);
   const [jump, setJump] = useState("");
   const [error, setError] = useState("");
+  const [alertText, setAlertText] = useState("");
+  const [cdLabel, setCdLabel] = useState("Song service");
+  const [cdMinutes, setCdMinutes] = useState("5");
+  const [slideTitle, setSlideTitle] = useState("");
+  const [slideBody, setSlideBody] = useState("");
+  const alertInputRef = useRef<HTMLInputElement | null>(null);
   const lastSeq = useRef(0);
 
   useEffect(() => {
@@ -54,6 +62,19 @@ export default function PresenterRemote() {
       else setError(data.error || "Control failed");
     } catch { setError("Could not reach presenter server (BroadcastChannel fallback may still work)."); }
   }, [room]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+      if (!typing && (e.key === "a" || e.key === "A")) {
+        e.preventDefault();
+        alertInputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     if (!joined || !room) return;
@@ -95,18 +116,24 @@ export default function PresenterRemote() {
     <main style={{ padding: 16, maxWidth: 560, margin: "0 auto", display: "grid", gap: 12 }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h1 style={{ fontSize: 22 }}>📱 Remote · {room}</h1>
-        <a href="/">✕ Exit</a>
+        <span style={{ display: "flex", gap: 14 }}>
+          <a href={`/presenter-stage?room=${encodeURIComponent(room)}`}>📺 Stage display</a>
+          <a href="/">✕ Exit</a>
+        </span>
       </header>
       {error && <p role="alert">{error}</p>}
 
       <section aria-live="polite" style={{ border: "1px solid #888", borderRadius: 14, padding: 14 }}>
         <div style={{ fontWeight: 700, fontSize: 18 }}>
           {state?.slide
-            ? (state.slide.kind === "verse" ? `📖 ${state.slide.ref || state.slide.title || "Scripture"}` : `📄 ${state.slide.title || "Service item"}`)
+            ? (state.slide.kind === "verse" ? `📖 ${state.slide.ref || state.slide.title || "Scripture"}` : state.slide.kind === "countdown" ? `⏳ ${state.slide.title || "Countdown"}` : `📄 ${state.slide.title || "Service item"}`)
             : hymn ? `#${hymn.number} — ${hymn.title}` : "No hymn selected on presenter yet"}
         </div>
         <div>{state ? (state.presenting ? "🟢 Presenting" : "⚪ Not presenting") : "Connecting…"} · Scale {state?.scale ?? 1}×</div>
-        {state?.slide && !state.blank && (
+        {state?.countdown && (
+          <div style={{ marginTop: 8 }}>⏳ Countdown — {state.countdown.label || "Countdown"} (ends {new Date(state.countdown.endsAt).toLocaleTimeString()})</div>
+        )}
+        {state?.slide && state.slide.kind !== "countdown" && !state.blank && (
           <div style={{ marginTop: 8 }}>
             <div style={{ whiteSpace: "pre-wrap" }}>{state.slide.text}</div>
             {state.slide.ref && state.slide.kind === "verse" && <div style={{ opacity: 0.7 }}>{state.slide.ref}</div>}
@@ -128,7 +155,48 @@ export default function PresenterRemote() {
           <div>Item {state.queue.index + 1} of {state.queue.items.length}</div>
           <div><span style={{ opacity: 0.75 }}>Now:</span> <strong>{itemLabel(state.queue.items[state.queue.index])}</strong></div>
           <div><span style={{ opacity: 0.75 }}>Next:</span> {itemLabel(state.queue.items[state.queue.index + 1])}{state.queue.index + 1 >= state.queue.items.length ? " (final item)" : ""}</div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <section aria-label="Alert ticker" style={{ border: "1px solid #888", borderRadius: 14, padding: 14, display: "grid", gap: 10 }}>
+        <div style={{ fontWeight: 700 }}>📢 Alert ticker</div>
+        <input
+          ref={alertInputRef}
+          value={alertText}
+          onChange={(e) => setAlertText(e.target.value)}
+          placeholder="e.g. Please silence phones — offering in 5 minutes"
+          aria-label="Alert text"
+          style={{ fontSize: 18, padding: 12, borderRadius: 12 }}
+        />
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <button style={smallBtn} disabled={!alertText.trim()} onClick={() => control({ alert: { text: alertText.trim(), expiresAt: new Date(Date.now() + 2 * 60_000).toISOString() } })}>Send alert (2 min)</button>
+          <button style={smallBtn} onClick={() => control({ alert: null })}>Clear alert</button>
+        </div>
+      </section>
+
+      <section aria-label="Countdown clock" style={{ border: "1px solid #888", borderRadius: 14, padding: 14, display: "grid", gap: 10 }}>
+        <div style={{ fontWeight: 700 }}>⏳ Countdown</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+          {[1, 5, 10].map((m) => (
+            <button key={m} style={smallBtn} onClick={() => control({ countdown: { endsAt: new Date(Date.now() + m * 60_000).toISOString(), label: cdLabel.trim() || "Countdown" }, slide: { kind: "countdown", text: cdLabel.trim() || "Countdown", title: cdLabel.trim() || "Countdown" } })}>{m}:00</button>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <input value={cdLabel} onChange={(e) => setCdLabel(e.target.value)} placeholder="Label (e.g. Song service)" aria-label="Countdown label" style={{ fontSize: 16, padding: 10, borderRadius: 10, flex: "1 1 160px" }} />
+          <input value={cdMinutes} onChange={(e) => setCdMinutes(e.target.value)} inputMode="decimal" placeholder="Minutes" aria-label="Custom countdown minutes" style={{ fontSize: 16, padding: 10, borderRadius: 10, width: 90 }} />
+          <button style={smallBtn} onClick={() => { const m = parseFloat(cdMinutes); if (Number.isFinite(m) && m > 0) control({ countdown: { endsAt: new Date(Date.now() + m * 60_000).toISOString(), label: cdLabel.trim() || "Countdown" }, slide: { kind: "countdown", text: cdLabel.trim() || "Countdown", title: cdLabel.trim() || "Countdown" } }); }}>Set</button>
+          <button style={smallBtn} onClick={() => control({ countdown: null })}>Clear</button>
+        </div>
+      </section>
+
+      <section aria-label="Quick slides" style={{ border: "1px solid #888", borderRadius: 14, padding: 14, display: "grid", gap: 10 }}>
+        <div style={{ fontWeight: 700 }}>📄 Slides</div>
+        <input value={slideTitle} onChange={(e) => setSlideTitle(e.target.value)} placeholder="Slide title" aria-label="Slide title" style={{ fontSize: 18, padding: 12, borderRadius: 12 }} />
+        <input value={slideBody} onChange={(e) => setSlideBody(e.target.value)} placeholder="Slide body text" aria-label="Slide body" style={{ fontSize: 18, padding: 12, borderRadius: 12 }} />
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <button style={smallBtn} onClick={() => control({ slide: { kind: "text", title: slideTitle.trim() || "Happy Sabbath!", text: slideBody.trim() || "Welcome to our Sabbath service! “I was glad when they said unto me, Let us go into the house of the LORD.” (Psalm 122:1)" } })}>🌅 Welcome slide</button>
+          <button style={smallBtn} disabled={!slideTitle.trim() && !slideBody.trim()} onClick={() => control({ slide: { kind: "text", title: slideTitle.trim() || "SDA Content Generator", text: slideBody.trim() } })}>Show custom slide</button>
+        </div>
+      </section>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <button style={bigBtn} disabled={state.queue.index <= 0} onClick={() => control({ queueIndex: state.queue!.index - 1 })}>◀ Prev item</button>
             <button style={bigBtn} disabled={state.queue.index >= state.queue.items.length - 1} onClick={() => control({ queueIndex: state.queue!.index + 1 })}>Next item ▶</button>
           </div>
@@ -153,7 +221,10 @@ export default function PresenterRemote() {
           style={{ flex: 1, fontSize: 18, padding: 12, borderRadius: 12 }} />
         <button style={{ ...smallBtn, padding: "0 18px" }} type="submit">Go</button>
       </form>
-      <p style={{ opacity: 0.75 }}>Presenter screen updates instantly over SSE; on the same device this also works via BroadcastChannel.</p>
+      <p style={{ opacity: 0.75 }}>
+        Shortcuts: <strong>B</strong> blank screen (presenter keyboard) · <strong>←/→</strong> or Space advances verses/items · <strong>A</strong> focuses the alert box here · countdown presets 1/5/10 min above.
+        Presenter screen updates instantly over SSE; on the same device this also works via BroadcastChannel.
+      </p>
     </main>
   );
 

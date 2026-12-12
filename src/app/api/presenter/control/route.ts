@@ -24,6 +24,8 @@ export async function POST(req: NextRequest) {
   if ("queue" in body) patch.queue = body.queue as PresenterPatch["queue"];
   if (typeof body.queueIndex === "number") patch.queueIndex = body.queueIndex;
   if ("slide" in body) patch.slide = body.slide as PresenterPatch["slide"];
+  if ("countdown" in body) patch.countdown = body.countdown as PresenterPatch["countdown"];
+  if ("alert" in body) patch.alert = body.alert as PresenterPatch["alert"];
   const state = applyPatch(roomCode, patch);
   return NextResponse.json({ state });
 }

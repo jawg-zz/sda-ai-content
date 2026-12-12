@@ -2,10 +2,23 @@
 import type { ServiceOrderItem } from "./office-types";
 
 export interface PresenterSlide {
-  kind: "verse" | "text";
+  kind: "verse" | "text" | "countdown";
   text: string;
   ref?: string;
   title?: string;
+}
+
+/** OpenLP-style alert ticker. expiresAt is an ISO timestamp; clients hide
+ *  the ticker locally once it passes (no server ticking). */
+export interface PresenterAlert {
+  text: string;
+  expiresAt: string;
+}
+
+/** Countdown clock. endsAt is an ISO timestamp; clients tick locally. */
+export interface PresenterCountdown {
+  endsAt: string;
+  label: string;
 }
 
 export interface PresenterQueue {
@@ -26,6 +39,8 @@ export interface PresenterState {
   updatedAt: string;
   // Service-order run-sheet (optional; null = classic hymn-only flow).
   queue: PresenterQueue | null;
+  alert: PresenterAlert | null;
+  countdown: PresenterCountdown | null;
   // Current verse/text slide override (Bible "Present verse" or a
   // scripture/text queue item). While set, the presenter screen shows it
   // instead of the hymn verse.
@@ -65,7 +80,7 @@ export function getRoom(codeRaw: string): Room {
       state: {
         room: code, hymnNumber: null, verse: 0, blank: false, scale: 1,
         presenting: false, seq: 0, updatedAt: new Date().toISOString(),
-        queue: null, slide: null,
+        queue: null, slide: null, alert: null, countdown: null,
       },
       listeners: new Set(),
     };
@@ -74,7 +89,7 @@ export function getRoom(codeRaw: string): Room {
   return room;
 }
 
-const KIND_VALUES = ["hymn", "scripture", "text"] as const;
+const KIND_VALUES = ["hymn", "scripture", "text", "countdown"] as const;
 const strSlice = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
 function sanitizeItem(raw: unknown): ServiceOrderItem | null {
@@ -87,6 +102,7 @@ function sanitizeItem(raw: unknown): ServiceOrderItem | null {
     title: strSlice(r.title, 300),
   };
   if (typeof r.hymnNumber === "number" && Number.isFinite(r.hymnNumber)) item.hymnNumber = Math.floor(r.hymnNumber);
+  if (typeof r.minutes === "number" && Number.isFinite(r.minutes) && r.minutes > 0) item.minutes = Math.min(600, r.minutes);
   if (typeof r.scriptureRef === "string" && r.scriptureRef) item.scriptureRef = r.scriptureRef.slice(0, 200);
   if (typeof r.verseText === "string" && r.verseText) item.verseText = r.verseText.slice(0, 2000);
   if (typeof r.verseRef === "string" && r.verseRef) item.verseRef = r.verseRef.slice(0, 200);
@@ -113,7 +129,7 @@ function sanitizeSlide(raw: unknown): PresenterSlide | null {
   if (raw === null || typeof raw !== "object") return null;
   const sl = raw as Record<string, unknown>;
   const slide: PresenterSlide = {
-    kind: sl.kind === "verse" ? "verse" : "text",
+    kind: sl.kind === "verse" || sl.kind === "countdown" ? sl.kind : "text",
     text: strSlice(sl.text, 2000),
   };
   if (typeof sl.ref === "string" && sl.ref) slide.ref = sl.ref.slice(0, 200);
@@ -121,10 +137,39 @@ function sanitizeSlide(raw: unknown): PresenterSlide | null {
   return slide;
 }
 
+function parseExpiry(raw: unknown): string | null {
+  const ts = typeof raw === "number" ? raw : typeof raw === "string" ? Date.parse(raw) : NaN;
+  return Number.isFinite(ts) ? new Date(ts).toISOString() : null;
+}
+
+function sanitizeAlert(raw: unknown): PresenterAlert | null {
+  if (raw === null || typeof raw !== "object") return null;
+  const a = raw as Record<string, unknown>;
+  const text = strSlice(a.text, 500).trim();
+  const expiresAt = parseExpiry(a.expiresAt);
+  if (!text || !expiresAt) return null;
+  return { text, expiresAt };
+}
+
+function sanitizeCountdown(raw: unknown): PresenterCountdown | null {
+  if (raw === null || typeof raw !== "object") return null;
+  const c = raw as Record<string, unknown>;
+  const endsAt = parseExpiry(c.endsAt);
+  if (!endsAt) return null;
+  return { endsAt, label: strSlice(c.label, 200) };
+}
+
 /** Derives hymnNumber/slide from the queue's current item. */
 function applyCurrentQueueItem(s: PresenterState): void {
   const item = s.queue?.items[s.queue.index];
-  if (!item) { s.slide = null; return; }
+  if (!item) { s.slide = null; s.countdown = null; return; }
+  if (item.kind === "countdown") {
+    const minutes = typeof item.minutes === "number" && item.minutes > 0 ? item.minutes : 5;
+    s.countdown = { endsAt: new Date(Date.now() + minutes * 60000).toISOString(), label: item.title };
+    s.slide = { kind: "countdown", text: item.title, title: item.title };
+    return;
+  }
+  s.countdown = null;
   if (item.kind === "hymn") {
     if (typeof item.hymnNumber === "number") { s.hymnNumber = item.hymnNumber; s.verse = 0; }
     s.slide = null;
@@ -152,12 +197,12 @@ export function applyPatch(codeRaw: string, patch: PresenterPatch): PresenterSta
     // A direct hymn cue clears any verse/text slide — unless the same patch
     // is echoing state back (slide/queue fields present, e.g. the presenter
     // screen broadcasting its own local verse changes).
-    if (patch.slide === undefined && !hasQueueField && !hasQueueIndex) s.slide = null;
+    if (patch.slide === undefined && !hasQueueField && !hasQueueIndex) { s.slide = null; s.countdown = null; }
   }
   if (hasQueueField) {
     s.queue = sanitizeQueue(patch.queue);
     if (s.queue) applyCurrentQueueItem(s);
-    else s.slide = null;
+    else { s.slide = null; s.countdown = null; }
   }
   // queueIndex applies after a queue set in the same patch (e.g. Present:
   // {queue, queueIndex:0}), as well as on its own against the current queue.
@@ -166,6 +211,8 @@ export function applyPatch(codeRaw: string, patch: PresenterPatch): PresenterSta
     applyCurrentQueueItem(s);
   }
   if (patch.slide !== undefined) s.slide = sanitizeSlide(patch.slide);
+  if (patch.countdown !== undefined) s.countdown = sanitizeCountdown(patch.countdown);
+  if (patch.alert !== undefined) s.alert = sanitizeAlert(patch.alert);
   if (typeof patch.verse === "number" && Number.isFinite(patch.verse)) s.verse = Math.max(0, Math.floor(patch.verse));
   if (typeof patch.blank === "boolean") s.blank = patch.blank;
   if (typeof patch.scale === "number" && Number.isFinite(patch.scale)) s.scale = Math.min(1.5, Math.max(0.8, Math.round(patch.scale * 10) / 10));

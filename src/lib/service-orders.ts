@@ -6,7 +6,7 @@ import type { ServiceOrder, ServiceOrderItem } from "./office-types";
 // Validation/sanitization for service-order writes, shared by the
 // collection and item routes. Returns an error string or the clean fields.
 
-const KINDS: ServiceOrderItem["kind"][] = ["hymn", "scripture", "text"];
+const KINDS: ServiceOrderItem["kind"][] = ["hymn", "scripture", "text", "countdown"];
 
 export interface ServiceOrderInput {
   title: string;
@@ -29,7 +29,7 @@ export function sanitizeServiceOrderInput(body: unknown): ServiceOrderInput | { 
     if (!raw || typeof raw !== "object") return { error: "each item must be an object" };
     const r = raw as Record<string, unknown>;
     const kind = KINDS.includes(r.kind as ServiceOrderItem["kind"]) ? (r.kind as ServiceOrderItem["kind"]) : null;
-    if (!kind) return { error: "item kind must be hymn, scripture or text" };
+    if (!kind) return { error: "item kind must be hymn, scripture, text or countdown" };
     const itemTitle = str(r.title, 300);
     if (!itemTitle) return { error: "each item requires a title" };
     const item: ServiceOrderItem = {
@@ -49,6 +49,11 @@ export function sanitizeServiceOrderInput(body: unknown): ServiceOrderInput | { 
       item.verseRef = ref;
       const text = str(r.verseText, 2000);
       if (text) item.verseText = text;
+    }
+    if (kind === "countdown") {
+      const mins = typeof r.minutes === "number" ? r.minutes : NaN;
+      if (!Number.isFinite(mins) || mins <= 0 || mins > 600) return { error: "countdown items require minutes between 0 and 600" };
+      item.minutes = mins;
     }
     const notes = str(r.notes, 500);
     if (notes) item.notes = notes;

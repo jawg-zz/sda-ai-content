@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { PresenterQueue, PresenterSlide } from "@/lib/presenter";
+import type { PresenterAlert, PresenterCountdown, PresenterQueue, PresenterSlide } from "@/lib/presenter";
 
 interface HymnVerse {
   label: string;
@@ -87,6 +87,10 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
   const [remoteSlide, setRemoteSlide] = useState<PresenterSlide | null>(null);
   const [remoteQueue, setRemoteQueue] = useState<PresenterQueue | null>(null);
   const remoteQueueRef = useRef<PresenterQueue | null>(null);
+  const [remoteAlert, setRemoteAlert] = useState<PresenterAlert | null>(null);
+  const [remoteCountdown, setRemoteCountdown] = useState<PresenterCountdown | null>(null);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const autoAdvancedForRef = useRef<string | null>(null);
   const [remoteCopied, setRemoteCopied] = useState(false);
   const suppressBroadcast = useRef(0);
   const lastRemoteSeq = useRef(0); // seq 0 = untouched room; ignore its defaults
@@ -471,9 +475,19 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     setPresenterVerse(0);
   }, [selectedHymn]);
 
+  // Client-side ticking for alert expiry + countdown display (no server
+  // round-trips). Runs only while an alert/countdown is active.
+  useEffect(() => {
+    if (!remoteAlert && !remoteCountdown) return;
+    setNowTick(Date.now());
+    const t = setInterval(() => setNowTick(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [remoteAlert, remoteCountdown]);
+
   const applyRemoteState = useCallback((st: {
     hymnNumber?: number | null; verse?: number; blank?: boolean; scale?: number; presenting?: boolean;
     queue?: PresenterQueue | null; queueIndex?: number; slide?: PresenterSlide | null;
+    alert?: PresenterAlert | null; countdown?: PresenterCountdown | null;
   }) => {
     suppressBroadcast.current += 1;
     if (st.queue !== undefined) {
@@ -499,11 +513,13 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
       }
     }
     if (st.slide !== undefined) setRemoteSlide(st.slide);
+    if (st.countdown !== undefined) setRemoteCountdown(st.countdown);
+    if (st.alert !== undefined) setRemoteAlert(st.alert);
     if (typeof st.hymnNumber === "number") {
       setSelectedHymn(st.hymnNumber);
       // Mirror the server: a direct hymn cue clears any slide (but not when
       // this is a full-state echo carrying its own slide/queue fields).
-      if (st.slide === undefined && st.queue === undefined && st.queueIndex === undefined) setRemoteSlide(null);
+      if (st.slide === undefined && st.queue === undefined && st.queueIndex === undefined) { setRemoteSlide(null); setRemoteCountdown(null); }
     }
     if (typeof st.verse === "number") setPresenterVerse(Math.max(0, st.verse));
     if (typeof st.blank === "boolean") setPresenterBlank(st.blank);
@@ -532,16 +548,28 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     }
   }, [applyRemoteState, roomCode]);
 
+  // Countdown expiry auto-advance: once per countdown activation (guarded
+  // by its endsAt), only while the current queue item is that countdown.
+  useEffect(() => {
+    if (!remoteCountdown || !remoteQueue || !remoteSlide || remoteSlide.kind !== "countdown") return;
+    const item = remoteQueue.items[remoteQueue.index];
+    if (!item || item.kind !== "countdown") return;
+    if (Date.parse(remoteCountdown.endsAt) > nowTick) return;
+    if (autoAdvancedForRef.current === remoteCountdown.endsAt) return;
+    autoAdvancedForRef.current = remoteCountdown.endsAt;
+    advanceQueue(1);
+  }, [nowTick, remoteCountdown, remoteQueue, remoteSlide, advanceQueue]);
+
   // Broadcast local presenter changes to the room (SSE server + BroadcastChannel fallback).
   useEffect(() => {
     if (!roomCode) return;
     if (suppressBroadcast.current > 0) { suppressBroadcast.current -= 1; return; }
-    const payload = { room: roomCode, hymnNumber: selectedHymn, verse: presenterVerse, blank: presenterBlank, scale: presenterScale, presenting: viewMode === "presenter", queue: remoteQueue, slide: remoteSlide };
+    const payload = { room: roomCode, hymnNumber: selectedHymn, verse: presenterVerse, blank: presenterBlank, scale: presenterScale, presenting: viewMode === "presenter", queue: remoteQueue, slide: remoteSlide, alert: remoteAlert, countdown: remoteCountdown };
     broadcastChannel.current?.postMessage(payload);
     fetch("/api/presenter/control", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
       .then((r) => r.json()).then((d) => { if (typeof d?.state?.seq === "number") lastRemoteSeq.current = d.state.seq; })
       .catch(() => { /* same-device BroadcastChannel still works offline */ });
-  }, [roomCode, selectedHymn, presenterVerse, presenterBlank, presenterScale, viewMode, remoteQueue, remoteSlide]);
+  }, [roomCode, selectedHymn, presenterVerse, presenterBlank, presenterScale, viewMode, remoteQueue, remoteSlide, remoteAlert, remoteCountdown]);
 
   // Subscribe to room changes from remotes/other devices + same-device BroadcastChannel.
   useEffect(() => {
@@ -876,6 +904,15 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     const slideLabel = slideMode
       ? (remoteSlide?.kind === "verse" ? (remoteSlide?.ref || "Scripture") : (remoteSlide?.title || "Service Order"))
       : verseLabel;
+    const alertActive = !!remoteAlert && Date.parse(remoteAlert.expiresAt) > nowTick;
+    const countdownMsLeft = remoteCountdown ? Math.max(0, Date.parse(remoteCountdown.endsAt) - nowTick) : 0;
+    const countdownFullscreen = !!remoteCountdown && (remoteSlide?.kind === "countdown" || presenterBlank);
+    const cdTotalSecs = Math.ceil(countdownMsLeft / 1000);
+    const cdH = Math.floor(cdTotalSecs / 3600);
+    const cdM = Math.floor((cdTotalSecs % 3600) / 60);
+    const cdS = cdTotalSecs % 60;
+    const pad2 = (n: number) => String(n).padStart(2, "0");
+    const countdownText = cdH > 0 ? `${cdH}:${pad2(cdM)}:${pad2(cdS)}` : `${pad2(cdM)}:${pad2(cdS)}`;
     const queueAtFirst = !remoteQueue || remoteQueue.index <= 0;
     const queueAtLast = !remoteQueue || remoteQueue.index >= remoteQueue.items.length - 1;
 
@@ -998,9 +1035,25 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
               className="hymnal-presenter-text"
               style={{ fontSize: `${fitSize}px` }}
             >
-              {slideMode ? (remoteSlide?.text ?? "") : (verse?.text ?? "")}
+              {slideMode ? (remoteSlide?.kind === "countdown" ? (remoteSlide?.title ?? "") : (remoteSlide?.text ?? "")) : (verse?.text ?? "")}
             </div>
           </div>
+
+          {countdownFullscreen && (
+            <div className="presenter-countdown-overlay" aria-label={`Countdown ${countdownText}`}>
+              <div className="presenter-countdown-label">{remoteCountdown?.label || "Countdown"}</div>
+              <div className="presenter-countdown-time">{countdownText}</div>
+              {presenterBlank && remoteSlide?.kind !== "countdown" && (
+                <div className="presenter-countdown-label" style={{ opacity: 0.7 }}>⬛ Blank screen</div>
+              )}
+            </div>
+          )}
+
+          {alertActive && remoteAlert && (
+            <div className="presenter-ticker" role="status" aria-label={`Announcement: ${remoteAlert.text}`}>
+              <div className="presenter-ticker-track">{remoteAlert.text}&ensp;•&ensp;{remoteAlert.text}&ensp;•&ensp;</div>
+            </div>
+          )}
         </div>
 
         <div className="hymnal-presenter-bottom">

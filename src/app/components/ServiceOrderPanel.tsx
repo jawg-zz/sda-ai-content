@@ -16,6 +16,8 @@ function bulletinText(order: ServiceOrder): string {
     const n = i + 1;
     if (item.kind === "hymn") {
       lines.push(`${n}. Hymn #${item.hymnNumber ?? "?"} — ${item.title.replace(/^#?\d+\s*—?\s*/, "")}`);
+    } else if (item.kind === "countdown") {
+      lines.push(`${n}. Countdown — ${item.minutes ?? 5} min (${item.title})`);
     } else if (item.kind === "scripture") {
       lines.push(`${n}. Scripture Reading — ${item.verseRef || item.scriptureRef || item.title}`);
       if (item.verseText) lines.push(`   "${item.verseText}"`);
@@ -42,6 +44,8 @@ export default function ServiceOrderPanel({ onClose }: { onClose?: () => void })
   const [scChapter, setScChapter] = useState("3");
   const [scVerse, setScVerse] = useState("16");
   const [textTitle, setTextTitle] = useState("");
+  const [cdMinutes, setCdMinutes] = useState("5");
+  const [cdLabel, setCdLabel] = useState("Song service");
   const [textNotes, setTextNotes] = useState("");
   const idCounter = useRef(0);
 
@@ -120,6 +124,14 @@ export default function ServiceOrderPanel({ onClose }: { onClose?: () => void })
     if (!textTitle.trim()) { setMsg("Give the item a title (e.g. Welcome, Offering)."); return; }
     patchItems([...(current?.items || []), { id: newItemId(), kind: "text", title: textTitle.trim(), notes: textNotes.trim() || undefined }]);
     setTextTitle(""); setTextNotes(""); setMsg("");
+  };
+
+  const addCountdown = () => {
+    const m = parseFloat(cdMinutes);
+    if (!Number.isFinite(m) || m <= 0) { setMsg("Enter countdown length in minutes (e.g. 5)."); return; }
+    const label = cdLabel.trim() || "Countdown";
+    patchItems([...(current?.items || []), { id: newItemId(), kind: "countdown", title: label, minutes: m }]);
+    setMsg("");
   };
 
   const save = async () => {
@@ -246,7 +258,7 @@ export default function ServiceOrderPanel({ onClose }: { onClose?: () => void })
                   <ol style={{ display: "grid", gap: 6, margin: "10px 0", paddingLeft: 22 }}>
                     {current.items.map((item, i) => (
                       <li key={item.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                        <strong style={{ minWidth: 92 }}>{item.kind === "hymn" ? `🎵 Hymn #${item.hymnNumber}` : item.kind === "scripture" ? "📖 Scripture" : "📄 Item"}</strong>
+                        <strong style={{ minWidth: 92 }}>{item.kind === "hymn" ? `🎵 Hymn #${item.hymnNumber}` : item.kind === "scripture" ? "📖 Scripture" : item.kind === "countdown" ? `⏳ ${item.minutes ?? 5} min` : "📄 Item"}</strong>
                         <span>{item.title}{item.kind === "scripture" && item.verseText ? ` — “${item.verseText.slice(0, 80)}${item.verseText.length > 80 ? "…" : ""}”` : ""}</span>
                         {item.notes && <span style={{ opacity: 0.75 }}>({item.notes})</span>}
                         {canWrite && (
@@ -276,6 +288,14 @@ export default function ServiceOrderPanel({ onClose }: { onClose?: () => void })
                         <input type="number" min={1} className="office-input" placeholder="Ch" value={scChapter} onChange={(e) => setScChapter(e.target.value)} aria-label="Chapter" style={{ maxWidth: 80 }} />
                         <input type="number" min={1} className="office-input" placeholder="Verse" value={scVerse} onChange={(e) => setScVerse(e.target.value)} aria-label="Verse" style={{ maxWidth: 80 }} />
                         <button type="button" className="office-secondary-btn" onClick={() => void addScripture()}>Fetch &amp; add verse</button>
+                      </div>
+                      <div className="office-panel-toolbar" aria-label="Add countdown">
+                        <span>⏳</span>
+                        <input type="number" min={0.1} step={0.5} className="office-input" placeholder="Minutes" value={cdMinutes}
+                          onChange={(e) => setCdMinutes(e.target.value)} aria-label="Countdown minutes" style={{ maxWidth: 100 }} />
+                        <input type="text" className="office-input" placeholder="Label (e.g. Song service)" value={cdLabel}
+                          onChange={(e) => setCdLabel(e.target.value)} aria-label="Countdown label" />
+                        <button type="button" className="office-secondary-btn" onClick={addCountdown}>Add countdown</button>
                       </div>
                       <div className="office-panel-toolbar" aria-label="Add text item">
                         <span>📄</span>
