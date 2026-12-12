@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import BibleTimeline from "./BibleTimeline";
+import { resolvePresenterRoom } from "@/lib/presenter";
 
 interface BibleVerse {
   reference: string;
@@ -107,6 +108,7 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<BibleVerse[]>([]);
   const [currentVerse, setCurrentVerse] = useState<BibleVerse | null>(null);
+  const [presentMsg, setPresentMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recentVerses, setRecentVerses] = useState<BibleVerse[]>([]);
@@ -350,6 +352,31 @@ export default function BibleBrowser({ onVerseSelect, onClose }: BibleBrowserPro
                     </div>
                     <p className="verse-text">"{currentVerse.text}"</p>
                     <span className="verse-version">{currentVerse.version || 'KJV'}</span>
+                    <span style={{ display: "inline-flex", gap: 8, alignItems: "center", marginLeft: 12 }}>
+                      <button
+                        type="button"
+                        className="favorite-btn"
+                        onClick={async () => {
+                          setPresentMsg("");
+                          try {
+                            const res = await fetch("/api/presenter/control", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                room: resolvePresenterRoom(),
+                                presenting: true,
+                                slide: { kind: "verse", text: currentVerse.text, ref: currentVerse.reference, title: currentVerse.reference },
+                              }),
+                            });
+                            setPresentMsg(res.ok ? "Sent to presenter ✓" : "Presenter unreachable");
+                          } catch { setPresentMsg("Presenter unreachable"); }
+                        }}
+                        title="Show this verse on the presenter screen"
+                      >
+                        📺 Present verse
+                      </button>
+                      {presentMsg && <span role="status" style={{ fontSize: 12, opacity: 0.85 }}>{presentMsg}</span>}
+                    </span>
                   </>
                 )}
               </div>

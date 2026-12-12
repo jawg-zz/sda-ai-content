@@ -4,7 +4,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 interface HymnVerse { label: string; text: string }
 interface Hymn { number: number; title: string; section: string; verses: HymnVerse[] }
-interface RemoteState { room: string; hymnNumber: number | null; verse: number; blank: boolean; scale: number; presenting: boolean; seq: number }
+import type { PresenterQueue, PresenterSlide } from "@/lib/presenter";
+
+interface RemoteState {
+  room: string; hymnNumber: number | null; verse: number; blank: boolean; scale: number; presenting: boolean; seq: number;
+  queue?: PresenterQueue | null; slide?: PresenterSlide | null;
+}
+
+function itemLabel(item: PresenterQueue["items"][number] | undefined): string {
+  if (!item) return "—";
+  if (item.kind === "hymn") return `#${item.hymnNumber ?? "?"} — ${item.title}`;
+  if (item.kind === "scripture") return `📖 ${item.verseRef || item.scriptureRef || item.title}`;
+  return `📄 ${item.title}`;
+}
 
 const bigBtn: React.CSSProperties = {
   minHeight: 64, fontSize: 20, borderRadius: 14, border: "1px solid #999",
@@ -89,10 +101,18 @@ export default function PresenterRemote() {
 
       <section aria-live="polite" style={{ border: "1px solid #888", borderRadius: 14, padding: 14 }}>
         <div style={{ fontWeight: 700, fontSize: 18 }}>
-          {hymn ? `#${hymn.number} — ${hymn.title}` : "No hymn selected on presenter yet"}
+          {state?.slide
+            ? (state.slide.kind === "verse" ? `📖 ${state.slide.ref || state.slide.title || "Scripture"}` : `📄 ${state.slide.title || "Service item"}`)
+            : hymn ? `#${hymn.number} — ${hymn.title}` : "No hymn selected on presenter yet"}
         </div>
         <div>{state ? (state.presenting ? "🟢 Presenting" : "⚪ Not presenting") : "Connecting…"} · Scale {state?.scale ?? 1}×</div>
-        {hymn && !state?.blank && (
+        {state?.slide && !state.blank && (
+          <div style={{ marginTop: 8 }}>
+            <div style={{ whiteSpace: "pre-wrap" }}>{state.slide.text}</div>
+            {state.slide.ref && state.slide.kind === "verse" && <div style={{ opacity: 0.7 }}>{state.slide.ref}</div>}
+          </div>
+        )}
+        {hymn && !state?.slide && !state?.blank && (
           <div style={{ marginTop: 8 }}>
             <div style={{ opacity: 0.8 }}>{hymn.verses[verseIdx]?.label || `Verse ${verseIdx + 1}`}</div>
             <div style={{ whiteSpace: "pre-wrap" }}>{hymn.verses[verseIdx]?.text}</div>
@@ -101,6 +121,19 @@ export default function PresenterRemote() {
         )}
         {state?.blank && <div style={{ marginTop: 8, fontWeight: 700 }}>⬛ BLANK SCREEN</div>}
       </section>
+
+      {state?.queue && (
+        <section aria-label="Service order queue" style={{ border: "2px solid #163b2b", borderRadius: 14, padding: 14, display: "grid", gap: 8 }}>
+          <div style={{ fontWeight: 700, fontSize: 17 }}>📋 {state.queue.orderTitle}</div>
+          <div>Item {state.queue.index + 1} of {state.queue.items.length}</div>
+          <div><span style={{ opacity: 0.75 }}>Now:</span> <strong>{itemLabel(state.queue.items[state.queue.index])}</strong></div>
+          <div><span style={{ opacity: 0.75 }}>Next:</span> {itemLabel(state.queue.items[state.queue.index + 1])}{state.queue.index + 1 >= state.queue.items.length ? " (final item)" : ""}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <button style={bigBtn} disabled={state.queue.index <= 0} onClick={() => control({ queueIndex: state.queue!.index - 1 })}>◀ Prev item</button>
+            <button style={bigBtn} disabled={state.queue.index >= state.queue.items.length - 1} onClick={() => control({ queueIndex: state.queue!.index + 1 })}>Next item ▶</button>
+          </div>
+        </section>
+      )}
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         <button style={bigBtn} onClick={() => control({ verseDelta: -1 })}>◀ Prev verse</button>

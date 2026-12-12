@@ -73,6 +73,7 @@ function seedDB(): OfficeDB {
     quarterly: SEED_QUARTERLY,
     pushSubscriptions: [],
     vapidKeys: null,
+    serviceOrders: [],
   };
 }
 
@@ -80,6 +81,7 @@ function seedDB(): OfficeDB {
 // get safe defaults on read (persisted on next write), never data loss.
 function normalizeDB(db: OfficeDB): OfficeDB {
   if (!Array.isArray(db.pushSubscriptions)) db.pushSubscriptions = [];
+  if (!Array.isArray(db.serviceOrders)) db.serviceOrders = [];
   const vk = db.vapidKeys as { publicKey?: unknown; privateKey?: unknown } | null | undefined;
   if (!vk || typeof vk.publicKey !== "string" || !vk.publicKey || typeof vk.privateKey !== "string" || !vk.privateKey) {
     db.vapidKeys = null;

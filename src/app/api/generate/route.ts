@@ -1,18 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
 
+// Phase 6 consolidation: canonical types are sermon | bulletin | study.
+// Legacy type ids (from cached PWAs / saved drafts) are mapped server-side:
+// devotional/bibleStudy/sabbathSchool/prayer/bible -> study (with the legacy
+// id kept as the study `focus`), announcement/weeklyPlanner -> bulletin.
+const LEGACY_TYPE_MAP: Record<string, string> = {
+  devotional: "study",
+  bibleStudy: "study",
+  sabbathSchool: "study",
+  prayer: "study",
+  bible: "study",
+  announcement: "bulletin",
+  weeklyPlanner: "bulletin",
+};
+const STUDY_FOCUSES = ["devotional", "bibleStudy", "sabbathSchool", "prayer", "bible"];
+const BULLETIN_FOCUSES = ["announcement", "weeklyPlanner"];
+
 export async function POST(request: NextRequest) {
   const body = await request.json();
   const { contentType, topic, scripture, targetAudience, serviceTime } = body;
+  const rawType = typeof contentType === "string" && contentType ? contentType : "sermon";
+  const canonicalType = LEGACY_TYPE_MAP[rawType] || rawType;
+  const focus = typeof body.focus === "string" && body.focus ? body.focus : (LEGACY_TYPE_MAP[rawType] ? rawType : "");
+  // Effective prompt/template key (legacy prompt builders retained below).
+  let promptType = canonicalType;
+  if (canonicalType === "study") promptType = STUDY_FOCUSES.includes(focus) ? focus : "devotional";
+  if (canonicalType === "bulletin") promptType = BULLETIN_FOCUSES.includes(focus) ? focus : "bulletin";
 
   // Handle topic suggestions
   if (topic === "SUGGEST_TOPICS") {
-    return handleTopicSuggestions(contentType, targetAudience);
+    return handleTopicSuggestions(promptType, targetAudience);
   }
 
   // Build the prompt
   let userPrompt = "";
   
-  switch (contentType) {
+  switch (promptType) {
     case "sermon":
       userPrompt = `Generate a sermon outline/preaching points on the topic: "${topic}". ${scripture ? `Focus on this scripture: ${scripture}.` : ""} Target audience: ${targetAudience}. Include introduction, main points (at least 3), and conclusion. Make it biblically grounded and practical for ${targetAudience}.`;
       break;
@@ -34,8 +57,14 @@ export async function POST(request: NextRequest) {
     case "bible":
       userPrompt = `Provide a detailed Bible study on "${topic}". Include the full KJV scripture text, context, and application for ${targetAudience}.`;
       break;
+    case "sabbathSchool":
+      userPrompt = `Generate a Sabbath School lesson study for ${targetAudience}. Topic: "${topic}". ${scripture ? `Lesson focus: ${scripture}.` : ""} ${serviceTime ? `Quarter: ${serviceTime}.` : ""} Include the memory verse, lesson sections with discussion questions, and practical application. SDA doctrinal perspective.`;
+      break;
+    case "weeklyPlanner":
+      userPrompt = `Generate a weekly planner for ${targetAudience}. ${serviceTime ? `Week starting: ${serviceTime}.` : ""} ${scripture ? `Focus theme: ${scripture}.` : ""} Topic: "${topic}". Include day-by-day devotional prompts, church activities, and a Sabbath preparation checklist.`;
+      break;
     default:
-      userPrompt = `Generate content for ${targetAudience}. Topic: "${topic}". Type: ${contentType}.`;
+      userPrompt = `Generate content for ${targetAudience}. Topic: "${topic}". Type: ${promptType}.`;
   }
 
   const systemPrompt = `You are a helpful assistant that generates content for Seventh-day Adventist (SDA) churches. Generate biblically sound, uplifting content that aligns with SDA beliefs and values.`;
@@ -61,7 +90,7 @@ export async function POST(request: NextRequest) {
   if (!apiKey || !apiKey.trim()) {
     // Return demo content
     return NextResponse.json(
-      generateDemoContent(contentType, topic, scripture, targetAudience)
+      generateDemoContent(promptType, topic, scripture, targetAudience)
     );
   }
 
@@ -102,19 +131,19 @@ export async function POST(request: NextRequest) {
       }
       
       return NextResponse.json({
-        title: `${contentType}: ${topic}`,
+        title: `${promptType}: ${topic}`,
         content: content,
         status: "success",
       });
     } else {
       return NextResponse.json(
-        generateDemoContent(contentType, topic, scripture, targetAudience)
+        generateDemoContent(promptType, topic, scripture, targetAudience)
       );
     }
   } catch (error) {
     console.error("AI Error:", error);
     return NextResponse.json(
-      generateDemoContent(contentType, topic, scripture, targetAudience)
+      generateDemoContent(promptType, topic, scripture, targetAudience)
     );
   }
 }
@@ -362,6 +391,45 @@ ${scripture ? `**Scripture Reading:** ${scripture}` : "**Scripture Reading:** To
 
 *Demo content - Add your OpenAI API key to get AI-generated content*`,
 
+    sabbathSchool: `# Sabbath School Lesson: ${topic}
+
+## Memory Verse
+
+*Add this week's memory verse*
+
+## Lesson Focus
+
+${scripture || topic}
+
+## Study Sections
+
+1. **Getting Started** — key terms and context
+2. **Digging Deeper** — questions for the class
+3. **Living the Lesson** — practical application
+
+## Closing Prayer
+
+Lord, bless our study together. Amen.
+
+---
+
+*Demo content - Add your OpenAI API key to get AI-generated content*`,
+
+    weeklyPlanner: `# Weekly Planner: ${topic}
+
+${scripture ? `**Focus theme:** ${scripture}` : ""}
+
+## This Week
+
+- **Mon–Wed:** Daily devotional
+- **Thursday:** Bible study / prayer meeting
+- **Friday:** Sabbath preparation
+- **Sabbath:** Sabbath School & worship
+
+---
+
+*Demo content - Add your OpenAI API key to get AI-generated content*`,
+
     bible: `# Bible Study: ${topic}
 
 ## Scripture Reading
@@ -541,6 +609,18 @@ function getDefaultSuggestions(contentType: string): string[] {
       "Midweek Meeting",
       "Community Outreach",
       "Youth Fellowship"
+    ],
+    sabbathSchool: [
+      "Mission on the Way",
+      "The Lord Reigns",
+      "Faithful Stewards",
+      "Hope in Hard Times"
+    ],
+    weeklyPlanner: [
+      "A Week of Prayer",
+      "Preparing for Sabbath",
+      "Stewardship Week",
+      "Family Worship Week"
     ],
     bible: [
       "Psalm 23 - The Lord is My Shepherd",

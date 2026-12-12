@@ -9,6 +9,7 @@ import BibleBrowser from "./components/BibleBrowser";
 import HymnalBrowser from "./components/HymnalBrowser";
 import ChurchOffice from "./components/ChurchOffice";
 import NotificationButton from "./components/NotificationButton";
+import ServiceOrderPanel from "./components/ServiceOrderPanel";
 
 interface Heading {
   id: string;
@@ -21,6 +22,7 @@ interface HistoryItem {
   title: string;
   content: string;
   contentType: string;
+  focus?: string;
   topic: string;
   timestamp: string;
   tags: string[];
@@ -30,11 +32,36 @@ interface Template {
   id: string;
   name: string;
   contentType: string;
+  focus?: string;
   targetAudience: string;
+}
+
+// Phase 6 consolidation: canonical types are sermon | bulletin | study.
+// Legacy ids in saved drafts/templates/history/share-links migrate on load:
+// devotional/bibleStudy/sabbathSchool/prayer/bible -> study (legacy id kept
+// as focus), announcement/weeklyPlanner -> bulletin.
+const LEGACY_TYPE_MAP: Record<string, { contentType: string; focus?: string }> = {
+  devotional: { contentType: "study", focus: "devotional" },
+  bibleStudy: { contentType: "study", focus: "bibleStudy" },
+  sabbathSchool: { contentType: "study", focus: "sabbathSchool" },
+  prayer: { contentType: "study", focus: "prayer" },
+  bible: { contentType: "study", focus: "bible" },
+  announcement: { contentType: "bulletin", focus: "announcement" },
+  weeklyPlanner: { contentType: "bulletin", focus: "weeklyPlanner" },
+};
+function migrateSavedType(rawType: unknown, rawFocus?: unknown): { contentType: string; focus?: string } {
+  const legacy = typeof rawType === "string" ? LEGACY_TYPE_MAP[rawType] : undefined;
+  if (legacy) return { contentType: legacy.contentType, focus: legacy.focus };
+  const focus = typeof rawFocus === "string" && rawFocus ? rawFocus : undefined;
+  if (rawType === "study" || rawType === "bulletin" || rawType === "sermon") return { contentType: rawType, focus };
+  return { contentType: "sermon", focus };
 }
 
 export default function Home() {
   const [contentType, setContentType] = useState("sermon");
+  const [studyFocus, setStudyFocus] = useState("devotional");
+  const [bulletinFocus, setBulletinFocus] = useState("bulletin");
+  const activeFocus = contentType === "study" ? studyFocus : contentType === "bulletin" ? bulletinFocus : undefined;
   const [topic, setTopic] = useState("");
   const [serviceTime, setServiceTime] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -54,6 +81,7 @@ export default function Home() {
   const [showBibleBrowser, setShowBibleBrowser] = useState(false);
   const [showHymnal, setShowHymnal] = useState(false);
   const [showChurchOffice, setShowChurchOffice] = useState(false);
+  const [showServiceOrder, setShowServiceOrder] = useState(false);
   const [clickedScripture, setClickedScripture] = useState<{ reference: string; text: string } | null>(null);
   const [hasDraft, setHasDraft] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -99,7 +127,16 @@ export default function Home() {
   useEffect(() => {
     const savedTemplates = localStorage.getItem(TEMPLATES_KEY);
     if (savedTemplates) {
-      setTemplates(JSON.parse(savedTemplates));
+      try {
+        const migrated: Template[] = (JSON.parse(savedTemplates) as Template[]).map((t) => {
+          const m = migrateSavedType(t.contentType, t.focus);
+          return { ...t, contentType: m.contentType, focus: m.focus };
+        });
+        setTemplates(migrated);
+        localStorage.setItem(TEMPLATES_KEY, JSON.stringify(migrated));
+      } catch (e) {
+        console.error("Error restoring templates:", e);
+      }
     }
   }, []);
 
@@ -115,7 +152,10 @@ export default function Home() {
     if (savedDraft) {
       try {
         const draft = JSON.parse(savedDraft);
-        setContentType(draft.contentType || "sermon");
+        const migratedDraft = migrateSavedType(draft.contentType, draft.focus || draft.studyFocus || draft.bulletinFocus);
+        setContentType(migratedDraft.contentType);
+        if (migratedDraft.contentType === "study" && migratedDraft.focus) setStudyFocus(migratedDraft.focus);
+        if (migratedDraft.contentType === "bulletin" && migratedDraft.focus) setBulletinFocus(migratedDraft.focus);
         setTopic(draft.topic || "");
         setServiceTime(draft.serviceTime || "");
         setScripture(draft.scripture || "");
@@ -128,15 +168,17 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const draft = { contentType, topic, serviceTime, scripture, targetAudience };
+    const draft = { contentType, studyFocus, bulletinFocus, focus: activeFocus, topic, serviceTime, scripture, targetAudience };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
     setHasDraft(true);
-  }, [contentType, topic, serviceTime, scripture, targetAudience]);
+  }, [contentType, studyFocus, bulletinFocus, activeFocus, topic, serviceTime, scripture, targetAudience]);
 
   const clearDraft = () => {
     localStorage.removeItem(DRAFT_KEY);
     setHasDraft(false);
     setContentType("sermon");
+    setStudyFocus("devotional");
+    setBulletinFocus("bulletin");
     setTopic("");
     setServiceTime("");
     setScripture("");
@@ -221,7 +263,12 @@ export default function Home() {
       try {
         const decoded = JSON.parse(atob(shareParam));
         setOutput({ title: decoded.title, content: decoded.content });
-        if (decoded.contentType) setContentType(decoded.contentType);
+        if (decoded.contentType) {
+          const m = migrateSavedType(decoded.contentType, decoded.focus);
+          setContentType(m.contentType);
+          if (m.contentType === "study" && m.focus) setStudyFocus(m.focus);
+          if (m.contentType === "bulletin" && m.focus) setBulletinFocus(m.focus);
+        }
         if (decoded.topic) setTopic(decoded.topic);
         if (decoded.targetAudience) setTargetAudience(decoded.targetAudience);
         window.history.replaceState({}, "", window.location.pathname);
@@ -283,6 +330,7 @@ export default function Home() {
       title: data.title,
       content: data.content,
       contentType,
+      focus: activeFocus,
       topic,
       timestamp: new Date().toLocaleString(),
       tags,
@@ -347,7 +395,10 @@ export default function Home() {
   };
 
   const loadFromHistory = (item: HistoryItem) => {
-    setContentType(item.contentType);
+    const m = migrateSavedType(item.contentType, item.focus);
+    setContentType(m.contentType);
+    if (m.contentType === "study" && m.focus) setStudyFocus(m.focus);
+    if (m.contentType === "bulletin" && m.focus) setBulletinFocus(m.focus);
     setTopic(item.topic);
     setOutput({ title: item.title, content: item.content });
     setShowHistory(false);
@@ -430,6 +481,7 @@ export default function Home() {
       id: Date.now().toString(),
       name: name.trim(),
       contentType,
+      focus: activeFocus,
       targetAudience,
     };
     
@@ -440,7 +492,10 @@ export default function Home() {
   };
 
   const loadTemplate = (template: Template) => {
-    setContentType(template.contentType);
+    const m = migrateSavedType(template.contentType, template.focus);
+    setContentType(m.contentType);
+    if (m.contentType === "study" && m.focus) setStudyFocus(m.focus);
+    if (m.contentType === "bulletin" && m.focus) setBulletinFocus(m.focus);
     setTargetAudience(template.targetAudience);
     setShowTemplateManager(false);
   };
@@ -489,6 +544,7 @@ export default function Home() {
 
   const contentTypeIcons: Record<string, string> = {
     sermon: "📖",
+    study: "📚",
     devotional: "☀️",
     bibleStudy: "📚",
     prayer: "🙏",
@@ -507,14 +563,22 @@ export default function Home() {
 
   const contentTypes = [
     { id: "sermon", label: "Sermon" },
-    { id: "devotional", label: "Devotional" },
-    { id: "bibleStudy", label: "Bible Study" },
-    { id: "bible", label: "Bible" },
-    { id: "prayer", label: "Prayer" },
-    { id: "announcement", label: "Announcement" },
+    { id: "study", label: "Study" },
     { id: "bulletin", label: "Bulletin" },
-    { id: "sabbathSchool", label: "Sabbath School" },
-    { id: "weeklyPlanner", label: "Weekly Planner" },
+  ];
+
+  const studyFocuses = [
+    { id: "devotional", label: "☀️ Devotional" },
+    { id: "bibleStudy", label: "📚 Bible Study" },
+    { id: "bible", label: "✝️ Bible" },
+    { id: "prayer", label: "🙏 Prayer" },
+    { id: "sabbathSchool", label: "📗 Sabbath School" },
+  ];
+
+  const bulletinFocuses = [
+    { id: "bulletin", label: "📋 Weekly Bulletin" },
+    { id: "announcement", label: "📢 Announcement" },
+    { id: "weeklyPlanner", label: "📆 Weekly Planner" },
   ];
 
   const audiences = [
@@ -535,6 +599,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contentType,
+          focus: activeFocus,
           topic: "SUGGEST_TOPICS",
           targetAudience,
         }),
@@ -626,6 +691,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contentType,
+          focus: activeFocus,
           topic,
           serviceTime,
           scripture,
@@ -674,6 +740,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contentType,
+          focus: activeFocus,
           topic: `${topic}. ${refinementMap[refinement]}`,
           serviceTime,
           scripture,
@@ -760,6 +827,14 @@ export default function Home() {
               >
                 🏛️ Church Office
               </button>
+              <button
+                className={`header-btn-simple ${showServiceOrder ? "active" : ""}`.trim()}
+                onClick={() => setShowServiceOrder(!showServiceOrder)}
+                title="Sabbath service run-sheet"
+                aria-expanded={showServiceOrder}
+              >
+                📋 Service Order
+              </button>
               <NotificationButton />
               <button 
                 className="dark-mode-toggle"
@@ -792,6 +867,10 @@ export default function Home() {
 
       {showHymnal && (
         <HymnalBrowser onClose={() => setShowHymnal(false)} />
+      )}
+
+      {showServiceOrder && (
+        <ServiceOrderPanel onClose={() => setShowServiceOrder(false)} />
       )}
 
       {showChurchOffice && (
@@ -981,6 +1060,36 @@ export default function Home() {
               ))}
             </div>
 
+            {contentType === "study" && (
+              <div className="content-types" role="group" aria-label="Study focus">
+                {studyFocuses.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    className={`type-btn ${studyFocus === f.id ? "active" : ""}`}
+                    onClick={() => setStudyFocus(f.id)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {contentType === "bulletin" && (
+              <div className="content-types" role="group" aria-label="Bulletin focus">
+                {bulletinFocuses.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    className={`type-btn ${bulletinFocus === f.id ? "active" : ""}`}
+                    onClick={() => setBulletinFocus(f.id)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="form-row">
               <div className="form-group">
                 <label>Topic *</label>
@@ -1017,7 +1126,7 @@ export default function Home() {
                 )}
               </div>
 
-              {contentType === "bulletin" && (
+              {contentType === "bulletin" && bulletinFocus === "bulletin" && (
                 <div className="form-group">
                   <label>Service Time</label>
                   <input
@@ -1029,7 +1138,7 @@ export default function Home() {
                 </div>
               )}
 
-              {contentType === "sabbathSchool" && (
+              {contentType === "study" && studyFocus === "sabbathSchool" && (
                 <>
                   <div className="form-group">
                     <label>Quarter</label>
@@ -1056,7 +1165,7 @@ export default function Home() {
                 </>
               )}
 
-              {contentType === "weeklyPlanner" && (
+              {contentType === "bulletin" && bulletinFocus === "weeklyPlanner" && (
                 <>
                   <div className="form-group">
                     <label>Start Date</label>

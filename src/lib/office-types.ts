@@ -83,6 +83,30 @@ export interface VapidKeys {
   privateKey: string;
 }
 
+/** One entry in a Sabbath service run-sheet. `hymn` items cue a hymn by
+ *  number; `scripture` items carry resolved verse text (via /api/bible) so
+ *  the presenter can show a verse slide; `text` items are title slides /
+ *  programme entries (welcome, offering, …). */
+export interface ServiceOrderItem {
+  id: string;
+  kind: "hymn" | "scripture" | "text";
+  title: string;
+  hymnNumber?: number;
+  scriptureRef?: string;
+  verseText?: string;
+  verseRef?: string;
+  notes?: string;
+}
+
+export interface ServiceOrder {
+  id: string;
+  title: string;
+  sabbathDate: string;
+  items: ServiceOrderItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface OfficeDB {
   users: OfficeUser[];
   members: Member[];
@@ -93,15 +117,16 @@ export interface OfficeDB {
   // read in store.ts so pre-existing DATA_DIR files migrate without loss.
   pushSubscriptions: PushSubscriptionRecord[];
   vapidKeys: VapidKeys | null;
+  serviceOrders: ServiceOrder[];
 }
 
 /** Least-privilege write matrix. admin/pastor: all; treasurer: tithes only;
  *  clerk: members/SS/returns; elder: SS (and read); member: read-only. */
-export const WRITE_PERMISSIONS: Record<Role, { members: boolean; stewardship: boolean; ss: boolean; quarterly: boolean; users: boolean; push: boolean }> = {
-  admin:     { members: true,  stewardship: true,  ss: true,  quarterly: true,  users: true,  push: true },
-  pastor:    { members: true,  stewardship: true,  ss: true,  quarterly: true,  users: false, push: true },
-  clerk:     { members: true,  stewardship: false, ss: true,  quarterly: true,  users: false, push: false },
-  treasurer: { members: false, stewardship: true,  ss: false, quarterly: false, users: false, push: false },
-  elder:     { members: false, stewardship: false, ss: true,  quarterly: false, users: false, push: false },
-  member:    { members: false, stewardship: false, ss: false, quarterly: false, users: false, push: false },
+export const WRITE_PERMISSIONS: Record<Role, { members: boolean; stewardship: boolean; ss: boolean; quarterly: boolean; users: boolean; push: boolean; serviceOrders: boolean }> = {
+  admin:     { members: true,  stewardship: true,  ss: true,  quarterly: true,  users: true,  push: true,  serviceOrders: true },
+  pastor:    { members: true,  stewardship: true,  ss: true,  quarterly: true,  users: false, push: true,  serviceOrders: true },
+  clerk:     { members: true,  stewardship: false, ss: true,  quarterly: true,  users: false, push: false, serviceOrders: true },
+  treasurer: { members: false, stewardship: true,  ss: false, quarterly: false, users: false, push: false, serviceOrders: false },
+  elder:     { members: false, stewardship: false, ss: true,  quarterly: false, users: false, push: false, serviceOrders: true },
+  member:    { members: false, stewardship: false, ss: false, quarterly: false, users: false, push: false, serviceOrders: false },
 };

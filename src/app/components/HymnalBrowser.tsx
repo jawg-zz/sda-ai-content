@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { PresenterQueue, PresenterSlide } from "@/lib/presenter";
 
 interface HymnVerse {
   label: string;
@@ -83,6 +84,9 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
   const [jumpNumber, setJumpNumber] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
   const [roomCode, setRoomCode] = useState("");
+  const [remoteSlide, setRemoteSlide] = useState<PresenterSlide | null>(null);
+  const [remoteQueue, setRemoteQueue] = useState<PresenterQueue | null>(null);
+  const remoteQueueRef = useRef<PresenterQueue | null>(null);
   const [remoteCopied, setRemoteCopied] = useState(false);
   const suppressBroadcast = useRef(0);
   const lastRemoteSeq = useRef(0); // seq 0 = untouched room; ignore its defaults
@@ -103,6 +107,7 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     let code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
     if (!code) code = Array.from({ length: 6 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
     setRoomCode(code);
+    try { localStorage.setItem("sda-presenter-room", code); } catch { /* storage unavailable */ }
     if (!params.get("room")) {
       params.set("room", code);
       window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
@@ -458,7 +463,7 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
       observer.disconnect();
       window.removeEventListener("resize", schedule);
     };
-  }, [presenterScale, presenterVerse, selectedHymn, viewMode]);
+  }, [presenterScale, presenterVerse, selectedHymn, viewMode, remoteSlide]);
 
   // Every hymn starts from its first slide (unless a remote command set the verse).
   useEffect(() => {
@@ -466,9 +471,40 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     setPresenterVerse(0);
   }, [selectedHymn]);
 
-  const applyRemoteState = useCallback((st: { hymnNumber?: number | null; verse?: number; blank?: boolean; scale?: number; presenting?: boolean }) => {
+  const applyRemoteState = useCallback((st: {
+    hymnNumber?: number | null; verse?: number; blank?: boolean; scale?: number; presenting?: boolean;
+    queue?: PresenterQueue | null; queueIndex?: number; slide?: PresenterSlide | null;
+  }) => {
     suppressBroadcast.current += 1;
-    if (typeof st.hymnNumber === "number") setSelectedHymn(st.hymnNumber);
+    if (st.queue !== undefined) {
+      remoteQueueRef.current = st.queue;
+      setRemoteQueue(st.queue);
+      if (!st.queue) setRemoteSlide(null);
+    }
+    if (typeof st.queueIndex === "number" && remoteQueueRef.current) {
+      const q = remoteQueueRef.current;
+      const idx = Math.min(Math.max(0, Math.floor(st.queueIndex)), Math.max(0, q.items.length - 1));
+      const item = q.items[idx];
+      if (item) {
+        remoteQueueRef.current = { ...q, index: idx };
+        setRemoteQueue(remoteQueueRef.current);
+        if (item.kind === "hymn" && typeof item.hymnNumber === "number") {
+          setSelectedHymn(item.hymnNumber);
+          setRemoteSlide(null);
+        } else if (item.kind === "scripture") {
+          setRemoteSlide({ kind: "verse", text: item.verseText || "", ref: item.verseRef || item.scriptureRef, title: item.title });
+        } else if (item.kind === "text") {
+          setRemoteSlide({ kind: "text", text: item.title, title: item.title });
+        }
+      }
+    }
+    if (st.slide !== undefined) setRemoteSlide(st.slide);
+    if (typeof st.hymnNumber === "number") {
+      setSelectedHymn(st.hymnNumber);
+      // Mirror the server: a direct hymn cue clears any slide (but not when
+      // this is a full-state echo carrying its own slide/queue fields).
+      if (st.slide === undefined && st.queue === undefined && st.queueIndex === undefined) setRemoteSlide(null);
+    }
     if (typeof st.verse === "number") setPresenterVerse(Math.max(0, st.verse));
     if (typeof st.blank === "boolean") setPresenterBlank(st.blank);
     if (typeof st.scale === "number") setPresenterScale(Math.min(1.5, Math.max(0.8, st.scale)));
@@ -476,16 +512,36 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     else if (st.presenting === false) setViewMode("reading");
   }, []);
 
+  // Advance the service-order queue (local presenter keyboard/clicks and the
+  // on-screen item buttons). The broadcast effect below posts the resulting
+  // full state (queue+slide) to the server; the BroadcastChannel patch gives
+  // same-device tabs the change instantly.
+  const advanceQueue = useCallback((delta: number) => {
+    const q = remoteQueueRef.current;
+    if (!q || !q.items.length) return;
+    const target = Math.min(Math.max(0, q.index + delta), q.items.length - 1);
+    if (target === q.index) return;
+    applyRemoteState({ queueIndex: target });
+    try { broadcastChannel.current?.postMessage({ room: roomCode, queueIndex: target }); } catch { /* BC unavailable */ }
+    // The broadcast effect suppresses the echo of remote-applied changes, so
+    // post the queue advance explicitly for cross-device rooms.
+    if (roomCode) {
+      fetch("/api/presenter/control", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: roomCode, queueIndex: target }) })
+        .then((r) => r.json()).then((d) => { if (typeof d?.state?.seq === "number") lastRemoteSeq.current = d.state.seq; })
+        .catch(() => { /* BroadcastChannel still works same-device */ });
+    }
+  }, [applyRemoteState, roomCode]);
+
   // Broadcast local presenter changes to the room (SSE server + BroadcastChannel fallback).
   useEffect(() => {
     if (!roomCode) return;
     if (suppressBroadcast.current > 0) { suppressBroadcast.current -= 1; return; }
-    const payload = { room: roomCode, hymnNumber: selectedHymn, verse: presenterVerse, blank: presenterBlank, scale: presenterScale, presenting: viewMode === "presenter" };
+    const payload = { room: roomCode, hymnNumber: selectedHymn, verse: presenterVerse, blank: presenterBlank, scale: presenterScale, presenting: viewMode === "presenter", queue: remoteQueue, slide: remoteSlide };
     broadcastChannel.current?.postMessage(payload);
     fetch("/api/presenter/control", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
       .then((r) => r.json()).then((d) => { if (typeof d?.state?.seq === "number") lastRemoteSeq.current = d.state.seq; })
       .catch(() => { /* same-device BroadcastChannel still works offline */ });
-  }, [roomCode, selectedHymn, presenterVerse, presenterBlank, presenterScale, viewMode]);
+  }, [roomCode, selectedHymn, presenterVerse, presenterBlank, presenterScale, viewMode, remoteQueue, remoteSlide]);
 
   // Subscribe to room changes from remotes/other devices + same-device BroadcastChannel.
   useEffect(() => {
@@ -569,13 +625,17 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
           case "PageDown":
           case " ":
             e.preventDefault();
-            setPresenterVerse((prev) => Math.min(prev + 1, lastSlide));
+            // Queue-aware: a verse/text slide has no verses to step, and at
+            // a hymn's last verse "next" moves to the next service item.
+            if (remoteSlide || (remoteQueue && presenterVerse >= lastSlide)) advanceQueue(1);
+            else setPresenterVerse((prev) => Math.min(prev + 1, lastSlide));
             return;
           case "ArrowLeft":
           case "ArrowUp":
           case "PageUp":
             e.preventDefault();
-            setPresenterVerse((prev) => Math.max(prev - 1, 0));
+            if (remoteSlide || (remoteQueue && presenterVerse === 0)) advanceQueue(-1);
+            else setPresenterVerse((prev) => Math.max(prev - 1, 0));
             return;
           case "Home":
             e.preventDefault();
@@ -605,7 +665,7 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [chromeVisible, hymns, onClose, selected, selectedHymn, selectHymnNumber, showChrome, viewMode]);
+  }, [chromeVisible, hymns, onClose, selected, selectedHymn, selectHymnNumber, showChrome, viewMode, remoteSlide, remoteQueue, advanceQueue]);
 
   const toggleFavorite = (number: number) => {
     setFavorites((prev) => {
@@ -800,16 +860,24 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
     </button>
   );
 
-  if (viewMode === "presenter" && selected) {
-    const verses = selected.verses;
+  if (viewMode === "presenter" && (selected || remoteSlide)) {
+    const verses = selected?.verses ?? [];
     const slideCount = Math.max(1, verses.length);
     const verse = verses[presenterVerse] ?? verses[0];
     const verseLabel = verse?.label || `Verse ${presenterVerse + 1}`;
     const isFirstSlide = presenterVerse === 0;
     const isLastSlide = presenterVerse >= verses.length - 1;
-    const hymnIndex = hymns.findIndex((h) => h.number === selected.number);
+    const hymnIndex = selected ? hymns.findIndex((h) => h.number === selected.number) : -1;
     const hasPrevHymn = hymnIndex > 0;
     const hasNextHymn = hymnIndex >= 0 && hymnIndex < hymns.length - 1;
+    // Verse/text slide mode (service-order scripture/text item, or a verse
+    // presented from the Bible Browser): same stage + auto-fit as lyrics.
+    const slideMode = !!remoteSlide;
+    const slideLabel = slideMode
+      ? (remoteSlide?.kind === "verse" ? (remoteSlide?.ref || "Scripture") : (remoteSlide?.title || "Service Order"))
+      : verseLabel;
+    const queueAtFirst = !remoteQueue || remoteQueue.index <= 0;
+    const queueAtLast = !remoteQueue || remoteQueue.index >= remoteQueue.items.length - 1;
 
     const overlay = (
       <div
@@ -817,13 +885,24 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
         ref={presenterRef}
         role="dialog"
         aria-modal="true"
-        aria-label={`Presenter: Hymn ${selected.number}, ${selected.title}`}
+        aria-label={slideMode ? `Presenter: ${remoteSlide?.ref || remoteSlide?.title || "Slide"}` : `Presenter: Hymn ${selected?.number}, ${selected?.title}`}
         tabIndex={-1}
       >
         <div className="hymnal-presenter-top">
           <div className="hymnal-presenter-heading">
-            <span className="hymnal-presenter-number">#{selected.number}</span>
-            <span className="hymnal-presenter-title">{selected.title}</span>
+            {selected ? (
+              <>
+                <span className="hymnal-presenter-number">#{selected.number}</span>
+                <span className="hymnal-presenter-title">{selected.title}</span>
+              </>
+            ) : (
+              <span className="hymnal-presenter-title">{remoteSlide?.title || remoteSlide?.ref || "Service Order"}</span>
+            )}
+            {remoteQueue && (
+              <span className="hymnal-presenter-title" style={{ opacity: 0.75, fontSize: "0.8em" }}>
+                📋 {remoteQueue.orderTitle} · Item {remoteQueue.index + 1} of {remoteQueue.items.length}
+              </span>
+            )}
           </div>
           <div className="hymnal-presenter-controls">
             <button
@@ -855,6 +934,16 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
             >
               {presenterBlank ? "Show (B)" : "Blank (B)"}
             </button>
+            {remoteQueue && (
+              <>
+                <button type="button" className="hymnal-presenter-btn" onClick={() => advanceQueue(-1)} disabled={queueAtFirst} title="Previous service item">
+                  ◀ Item
+                </button>
+                <button type="button" className="hymnal-presenter-btn" onClick={() => advanceQueue(1)} disabled={queueAtLast} title="Next service item">
+                  Item ▶
+                </button>
+              </>
+            )}
             <button
               type="button"
               className="hymnal-presenter-btn"
@@ -890,7 +979,9 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
               return;
             }
             if (presenterBlank) return;
+            if (remoteSlide) { advanceQueue(1); return; }
             if (!isLastSlide) setPresenterVerse((prev) => Math.min(prev + 1, verses.length - 1));
+            else if (remoteQueue) advanceQueue(1);
           }}
         >
           <div
@@ -899,15 +990,15 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
             aria-hidden={presenterBlank}
           >
             <div
-              className={`hymnal-presenter-label ${verse && isRefrain(verse.label) ? "refrain" : ""}`.trim()}
+              className={`hymnal-presenter-label ${!slideMode && verse && isRefrain(verse.label) ? "refrain" : ""}`.trim()}
             >
-              {verseLabel}
+              {slideLabel}
             </div>
             <div
               className="hymnal-presenter-text"
               style={{ fontSize: `${fitSize}px` }}
             >
-              {verse?.text ?? ""}
+              {slideMode ? (remoteSlide?.text ?? "") : (verse?.text ?? "")}
             </div>
           </div>
         </div>
@@ -938,19 +1029,21 @@ export default function HymnalBrowser({ onClose }: HymnalBrowserProps) {
             <button
               type="button"
               className="hymnal-presenter-slide-btn"
-              onClick={() => setPresenterVerse((prev) => Math.max(prev - 1, 0))}
-              disabled={isFirstSlide}
+              onClick={() => { if (slideMode) advanceQueue(-1); else if (remoteQueue && presenterVerse === 0) advanceQueue(-1); else setPresenterVerse((prev) => Math.max(prev - 1, 0)); }}
+              disabled={slideMode ? queueAtFirst : (isFirstSlide && !(remoteQueue && !queueAtFirst))}
             >
               ← Previous
             </button>
             <span className="hymnal-presenter-progress">
-              Slide {Math.min(presenterVerse + 1, slideCount)} of {slideCount}
+              {slideMode
+                ? (remoteQueue ? `Item ${remoteQueue.index + 1} of ${remoteQueue.items.length}` : "Verse slide")
+                : `Slide ${Math.min(presenterVerse + 1, slideCount)} of ${slideCount}`}
             </span>
             <button
               type="button"
               className="hymnal-presenter-slide-btn"
-              onClick={() => setPresenterVerse((prev) => Math.min(prev + 1, verses.length - 1))}
-              disabled={isLastSlide}
+              onClick={() => { if (slideMode) advanceQueue(1); else if (remoteQueue && isLastSlide) advanceQueue(1); else setPresenterVerse((prev) => Math.min(prev + 1, verses.length - 1)); }}
+              disabled={slideMode ? queueAtLast : (isLastSlide && !(remoteQueue && !queueAtLast))}
             >
               Next →
             </button>

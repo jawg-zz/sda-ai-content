@@ -4,11 +4,20 @@ AI-powered content generator for Seventh-day Adventist churches.
 
 ## Features
 - Sermon outlines
-- Daily devotionals
-- Bible study guides
-- Prayer points
-- Church announcements
-- SDA Hymnal browser (695 hymns, search, favorites)
+- Study generator (devotional, Bible study, Sabbath School, prayer focuses)
+- Weekly bulletin (incl. announcement & weekly-planner focuses)
+- SDA Hymnal browser (695 hymns, search, favorites) with presenter mode + phone remote
+- Bible browser with verse presenting and Bible Timeline (inside the Bible panel)
+- Sabbath **Service Orders** (run-sheets) that drive the presenter queue
+- Church Office (members, tithes, Sabbath School, quarterly returns, push announcements)
+
+## Service Orders & Presenter Queue
+
+**📋 Service Order** (header button; sign-in required, writes need admin/pastor/clerk/elder) builds the Sabbath run-sheet: add hymns by number (validated against the hymnal), scripture items by book/chapter/verse (text resolved via `/api/bible`), and text items (welcome, offering…). Reorder with ↑/↓, save, then either **Copy bulletin text / Download .txt** for the printed programme, or **📺 Present order** to load it into the presenter as a queue. Advancing (presenter arrow keys/click, on-screen Item buttons, or the phone remote's Next item) cues hymn items as hymns, scripture items as auto-fitted verse slides with the reference, and text items as title slides. The phone remote shows Now/Next previews in queue mode. Outside an order, **📺 Present verse** in the Bible Browser puts any displayed verse straight onto the presenter screen. The classic hymn-only presenter flow is unchanged when no queue is active.
+
+## Generator Types & Migration Note
+
+Content types are now **sermon**, **study**, and **bulletin**. Study has focuses (Devotional, Bible Study, Bible, Prayer, Sabbath School); Bulletin has focuses (Weekly Bulletin, Announcement, Weekly Planner). Saved drafts, templates, history and share-links from before this consolidation migrate automatically on load: `devotional`/`bibleStudy`/`sabbathSchool`/`prayer`/`bible` → `study` (old id kept as focus), `announcement`/`weeklyPlanner` → `bulletin`. The `/api/generate` endpoint likewise accepts legacy type values (and an optional `focus`) and maps them server-side, so cached PWA clients keep working.
 
 ## Hymn Data
 
