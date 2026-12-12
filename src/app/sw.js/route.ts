@@ -49,20 +49,65 @@ function putQuietly(cache, request, response) {
   cache.put(request, response.clone()).catch(function () { /* quota / opaque — ignore */ });
 }
 
-function precache(cacheName, urls) {
-  return caches.open(cacheName).then(function (cache) {
-    return Promise.all(urls.map(function (url) {
-      return cache.add(url).catch(function () { /* one bad URL must not abort install */ });
-    }));
+// Lazy _next chunks (the home page chunk, numbered shared chunks) are only
+// fetched by the browser when a page actually loads them, so runtime caching
+// alone leaves gaps: a fresh OFFLINE navigation to a page whose chunks were
+// never fetched online fails with ChunkLoadError and the Next.js
+// "Application error" page. To close that gap, install parses the app-shell
+// HTML already stored in SHELL_CACHE, extracts every /_next/... asset URL it
+// references (script/link tags AND inline flight data naming lazy chunks),
+// and precaches those assets into STATIC_CACHE. Per-URL failures tolerated.
+//
+// Implementation notes: this pass reads HTML from the SHELL_CACHE copies
+// (no extra fetch during install) with ONE caches.open() per cache, passed
+// between steps. The asset regex puts '-' LAST in the character class:
+// inside this template literal an escaped hyphen would collapse to a bare
+// '-', turning '._/-' into an invalid range and silently breaking the pass
+// (verified live in Chrome: "Range out of order in character class").
+function addAllQuiet(cache, urls) {
+  return Promise.all(urls.map(function (url) {
+    return cache.add(url).catch(function () { /* one bad URL must not abort install */ });
+  }));
+}
+
+function referencedAssetUrls(html) {
+  var assetRe = new RegExp("/_next/[A-Za-z0-9._/-]+", "g");
+  var seen = {};
+  var urls = [];
+  var match;
+  while ((match = assetRe.exec(html)) !== null) {
+    var clean = match[0].replace(/[.,;]+$/, "");
+    if (clean && !seen[clean]) { seen[clean] = true; urls.push(clean); }
+  }
+  return urls;
+}
+
+function installCaches() {
+  return caches.open(SHELL_CACHE).then(function (shell) {
+    return addAllQuiet(shell, APP_SHELL_URLS).then(function () {
+      return caches.open(STATIC_CACHE).then(function (staticCache) {
+        return addAllQuiet(staticCache, PRECACHE_STATIC_URLS).then(function () {
+          return caches.open(DATA_CACHE).then(function (dataCache) {
+            return addAllQuiet(dataCache, ["/hymns.json"]).then(function () {
+              // Parse referenced assets from the cached shell HTML copies.
+              return Promise.all(APP_SHELL_URLS.map(function (pageUrl) {
+                return shell.match(pageUrl).then(function (res) {
+                  return res ? res.text() : "";
+                }).then(function (html) {
+                  if (!html) return;
+                  return addAllQuiet(staticCache, referencedAssetUrls(html));
+                }).catch(function () { /* tolerated */ });
+              }));
+            });
+          });
+        });
+      });
+    });
   });
 }
 
 self.addEventListener("install", function (event) {
-  event.waitUntil(Promise.all([
-    precache(SHELL_CACHE, APP_SHELL_URLS),
-    precache(STATIC_CACHE, PRECACHE_STATIC_URLS),
-    precache(DATA_CACHE, ["/hymns.json"])
-  ]).then(function () { return self.skipWaiting(); }));
+  event.waitUntil(installCaches().then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener("activate", function (event) {
