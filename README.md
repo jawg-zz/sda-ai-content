@@ -74,6 +74,26 @@ Church Office roles: `admin`/`pastor` all writes; `clerk` members+Sabbath School
 
 Presenter remote: open a hymn → Present → tap **📱 Remote (CODE)** to copy the phone link (`/presenter-remote?room=CODE`), or enter the code manually at `/presenter-remote`. The phone controls verse/blank/scale/hymn/enter-exit; the presenter follows over SSE (same-device tabs also sync via BroadcastChannel).
 
+## PWA / Offline Behavior
+
+The app is installable and works offline after the first online visit (production builds only — the service worker is not registered in `next dev`).
+
+**Install:** open the deployed site in Chrome/Edge/Safari → browser menu → "Install app" / "Add to Home Screen". The manifest (`src/app/manifest.ts`, served at `/manifest.webmanifest`) uses the liturgical theme (forest `#163b2b`, cream `#f7f2e7`, gold `#b08a2e`) with generated icons in `public/icons/`.
+
+**What works offline** (hand-rolled service worker served at `/sw.js` by `src/app/sw.js/route.ts`, no PWA dependencies):
+
+| Route / asset | Strategy |
+|---|---|
+| `/`, `/presenter-remote` page navigations | Network-first, cached page fallback when offline |
+| `/_next/static/*`, icons, favicon, manifest | Cache-first (hashed/immutable assets) |
+| `/hymns.json`, `/api/bible?...` (Bible browser, timeline verses, verse-of-the-day) | Stale-while-revalidate |
+| `/api/office/*`, `/api/generate`, `/api/presenter/*` (incl. SSE stream), all POST/PUT/DELETE | Network-only — never cached, no auth data in Cache Storage |
+| Cross-origin (e.g. Google Fonts) | Untouched by the worker; system font fallbacks apply offline |
+
+So after one online load, the hymnal (reading + presenter mode), Bible browser/timeline, and `/presenter-remote` page open from cache. Presenter *remote control* itself needs the network (SSE + control POSTs are deliberately not cached); on the same device, BroadcastChannel sync between tabs still works. Church Office and AI generation require a connection. **Writes made offline are not queued** — Sabbath School attendance (`PUT /api/office/ss`) replaces the whole class list server-side, so replaying a stale snapshot after reconnect could clobber concurrent edits and would depend on the session cookie still being valid; saves therefore stay online-only and surface the existing error message when offline. A small "📴 Offline" pill appears in the corner only while offline.
+
+**Cache versioning / deploys:** cache names are `sda-shell-<version>`, `sda-static-<version>`, `sda-data-<version>`, where `<version>` is the Next.js `BUILD_ID` of the production build (override with `SW_VERSION` / `NEXT_PUBLIC_SW_VERSION` if pinning). Every build gets a new BUILD_ID, so a deploy installs a new worker (the registration also calls `registration.update()` on load, and `/sw.js` is served `no-cache`), which `skipWaiting()`s, claims clients, and deletes all old `sda-*` caches on activate. Page HTML is network-first while online, so a deploy never serves stale HTML referencing deleted hashed assets; offline, the last cached shell is served. Under the old version, already-open tabs keep working because their HTML was loaded online-first and hashed assets remain fetchable until the new worker activates.
+
 ## Tech Stack
 - Next.js 15 (Standalone)
 - React 19
