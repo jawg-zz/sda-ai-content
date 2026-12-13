@@ -5848,3 +5848,134 @@ button[disabled] {
   .hub-card { animation: none; }
   .hub-card:hover, .hub-primary-btn:hover, .hub-ghost-btn:hover { transform: none; }
 }
+
+/* ---------- Panel polish (Phase 10.1: panels inherit the rebrand) ---------- */
+.church-office-modal {
+  background: rgba(15, 23, 42, 0.66);
+}
+
+.office-container {
+  border-radius: 24px;
+  border-top: 3px solid var(--gold);
+  animation: hub-rise 0.35s ease both;
+}
+
+.bible-browser {
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--gold);
+  border-radius: var(--radius-lg);
+  margin-top: 1rem;
+  box-shadow: var(--shadow-lg);
+  animation: hub-rise 0.35s ease both;
+}
+
+/* Dark slate panel headers with amber subheading (office + service order). */
+.office-header {
+  background: linear-gradient(120deg, #0f172a 0%, #1e293b 58%, #334155 100%);
+  border-bottom: 2px solid var(--gold);
+}
+
+.office-header .office-title {
+  color: #ffffff;
+}
+
+.office-header .office-subheading {
+  color: #fcd34d;
+}
+
+.office-badge-icon {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #fcd34d;
+}
+
+.office-header .clear-btn {
+  color: rgba(248, 250, 252, 0.85);
+  border-color: rgba(248, 250, 252, 0.35);
+}
+
+.office-header .clear-btn:hover {
+  background: rgba(245, 158, 11, 0.22);
+  color: #ffffff;
+}
+
+/* Tabs: amber active states. */
+.office-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--gold);
+  font-weight: 700;
+}
+
+.bible-tab.active {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.32);
+}
+
+/* Primary actions go amber (matches hub primary button); secondary outline gold on hover. */
+.office-primary-btn {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(217, 119, 6, 0.30);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.office-primary-btn:hover {
+  background: linear-gradient(135deg, #f59e0b, #b45309);
+  transform: translateY(-1px);
+}
+
+.office-secondary-btn {
+  border-radius: 999px;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.office-secondary-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-text);
+  transform: translateY(-1px);
+}
+
+/* Forms: gold focus ring everywhere (office, bible, service order). */
+.office-input:focus,
+.office-select:focus,
+.bible-select:focus,
+.search-input:focus,
+.verse-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18);
+  outline: none;
+}
+
+/* Hymnal list: gold hover edge + slide. */
+.hymnal-result-item {
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.hymnal-result-item:hover {
+  border-color: var(--gold);
+  transform: translateX(3px);
+}
+
+.clear-btn {
+  border-radius: 999px;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.clear-btn:hover {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .office-container,
+  .bible-browser {
+    animation: none;
+  }
+
+  .clear-btn:hover,
+  .office-primary-btn:hover,
+  .office-secondary-btn:hover,
+  .hymnal-result-item:hover {
+    transform: none;
+  }
+}
