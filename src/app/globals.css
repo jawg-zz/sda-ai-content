@@ -5591,7 +5591,7 @@ button[disabled] {
 
 /* Mobile nav: keep every primary path reachable on one scrollable row
    instead of wrapping/clipping (checklist: navigation + 375px overflow). */
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .header-actions {
     overflow-x: auto;
     scrollbar-width: none;
@@ -5977,5 +5977,66 @@ button[disabled] {
   .office-secondary-btn:hover,
   .hymnal-result-item:hover {
     transform: none;
+  }
+}
+
+/* ---------- Responsive fixes (Phase 11 audit) ---------- */
+.office-container {
+  max-height: 92dvh;
+}
+
+.bible-browser {
+  max-height: 80dvh;
+}
+
+.office-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+@media (max-width: 640px) {
+  .church-office-modal {
+    padding: 10px;
+  }
+
+  .office-content {
+    padding: 1rem;
+  }
+
+  .office-panel-toolbar {
+    padding-inline: 1rem;
+  }
+
+  .office-panel-toolbar .office-input,
+  .office-panel-toolbar .office-select {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  .office-search-wrap {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .hub-hero-actions {
+    flex-direction: column;
+  }
+
+  .hub-hero-actions > button {
+    width: 100%;
+  }
+
+  .hub-hero {
+    border-radius: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .bible-content,
+  .bible-browser .bible-browser-header,
+  .bible-tabs {
+    padding-left: 14px;
+    padding-right: 14px;
   }
 }

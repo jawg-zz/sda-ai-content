@@ -100,7 +100,7 @@ export default function PresenterRemote() {
 
   if (!joined) {
     return (
-      <main style={{ padding: 20, maxWidth: 480, margin: "0 auto", display: "grid", gap: 14 }}>
+      <main style={{ padding: 20, maxWidth: 480, width: "100%", boxSizing: "border-box", margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 14 }}>
         <h1>📱 Hymnal Presenter Remote</h1>
         <p>Open the presenter on the church screen, tap <strong>📱 Remote</strong> there, then enter its room code here.</p>
         <input value={room} onChange={(e) => setRoom(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8))}
@@ -113,8 +113,8 @@ export default function PresenterRemote() {
   }
 
   return (
-    <main style={{ padding: 16, maxWidth: 560, margin: "0 auto", display: "grid", gap: 12 }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <main style={{ padding: 16, maxWidth: 560, width: "100%", boxSizing: "border-box", margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
         <h1 style={{ fontSize: 22 }}>📱 Remote · {room}</h1>
         <span style={{ display: "flex", gap: 14 }}>
           <a href={`/presenter-stage?room=${encodeURIComponent(room)}`}>📺 Stage display</a>
@@ -165,7 +165,7 @@ export default function PresenterRemote() {
           aria-label="Alert text"
           style={{ fontSize: 18, padding: 12, borderRadius: 12 }}
         />
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
           <button style={smallBtn} disabled={!alertText.trim()} onClick={() => control({ alert: { text: alertText.trim(), expiresAt: new Date(Date.now() + 2 * 60_000).toISOString() } })}>Send alert (2 min)</button>
           <button style={smallBtn} onClick={() => control({ alert: null })}>Clear alert</button>
         </div>
@@ -173,7 +173,7 @@ export default function PresenterRemote() {
 
       <section aria-label="Countdown clock" style={{ border: "1px solid #888", borderRadius: 14, padding: 14, display: "grid", gap: 10 }}>
         <div style={{ fontWeight: 700 }}>⏳ Countdown</div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
           {[1, 5, 10].map((m) => (
             <button key={m} style={smallBtn} onClick={() => control({ countdown: { endsAt: new Date(Date.now() + m * 60_000).toISOString(), label: cdLabel.trim() || "Countdown" }, slide: { kind: "countdown", text: cdLabel.trim() || "Countdown", title: cdLabel.trim() || "Countdown" } })}>{m}:00</button>
           ))}
@@ -190,20 +190,20 @@ export default function PresenterRemote() {
         <div style={{ fontWeight: 700 }}>📄 Slides</div>
         <input value={slideTitle} onChange={(e) => setSlideTitle(e.target.value)} placeholder="Slide title" aria-label="Slide title" style={{ fontSize: 18, padding: 12, borderRadius: 12 }} />
         <input value={slideBody} onChange={(e) => setSlideBody(e.target.value)} placeholder="Slide body text" aria-label="Slide body" style={{ fontSize: 18, padding: 12, borderRadius: 12 }} />
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
           <button style={smallBtn} onClick={() => control({ slide: { kind: "text", title: slideTitle.trim() || "Happy Sabbath!", text: slideBody.trim() || "Welcome to our Sabbath service! “I was glad when they said unto me, Let us go into the house of the LORD.” (Psalm 122:1)" } })}>🌅 Welcome slide</button>
           <button style={smallBtn} disabled={!slideTitle.trim() && !slideBody.trim()} onClick={() => control({ slide: { kind: "text", title: slideTitle.trim() || "SDA Content Generator", text: slideBody.trim() } })}>Show custom slide</button>
         </div>
       </section>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
             <button style={bigBtn} disabled={state.queue.index <= 0} onClick={() => control({ queueIndex: state.queue!.index - 1 })}>◀ Prev item</button>
             <button style={bigBtn} disabled={state.queue.index >= state.queue.items.length - 1} onClick={() => control({ queueIndex: state.queue!.index + 1 })}>Next item ▶</button>
           </div>
         </section>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
         <button style={bigBtn} onClick={() => control({ verseDelta: -1 })}>◀ Prev verse</button>
         <button style={bigBtn} onClick={() => control({ verseDelta: 1 })}>Next verse ▶</button>
         <button style={bigBtn} onClick={() => control({ blankToggle: true })}>{state?.blank ? "Show screen" : "⬛ Blank (B)"}</button>
@@ -216,9 +216,9 @@ export default function PresenterRemote() {
         <button style={smallBtn} onClick={() => { if (hymn) control({ hymnNumber: nextNumber(hymn.number) }); }}>Next hymn →</button>
       </div>
 
-      <form style={{ display: "flex", gap: 8 }} onSubmit={(e) => { e.preventDefault(); const n = parseInt(jump, 10); if (Number.isFinite(n)) control({ hymnNumber: n }); }}>
+      <form style={{ display: "flex", gap: 8, minWidth: 0 }} onSubmit={(e) => { e.preventDefault(); const n = parseInt(jump, 10); if (Number.isFinite(n)) control({ hymnNumber: n }); }}>
         <input value={jump} onChange={(e) => setJump(e.target.value)} inputMode="numeric" type="number" placeholder="Go to hymn #" aria-label="Go to hymn number"
-          style={{ flex: 1, fontSize: 18, padding: 12, borderRadius: 12 }} />
+          style={{ flex: 1, minWidth: 0, fontSize: 18, padding: 12, borderRadius: 12 }} />
         <button style={{ ...smallBtn, padding: "0 18px" }} type="submit">Go</button>
       </form>
       <p style={{ opacity: 0.75 }}>
